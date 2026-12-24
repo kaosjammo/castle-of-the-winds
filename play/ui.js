@@ -1,5 +1,11 @@
+import { panels } from './panels.js'
+import { init, view, see, mass, capacity, distance } from './adventure.mjs'
+import { magic } from './codex.mjs'
+import { bundle } from './saves.mjs'
+import { saves } from './save-panel.js'
 import {
   fresh,
+  enter,
   act,
   attrs,
   items,
@@ -30,12 +36,17 @@ import { draw, ready, sprite, impact } from './render.js'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d')
-const key = 'last-beacon-v3'
+const key = 'last-beacon-v4'
 let s = fresh(),
   timer
 try {
-  s = JSON.parse(localStorage.getItem(key)) || s
+  const saved = JSON.parse(
+    localStorage.getItem(key) ?? localStorage.getItem('last-beacon-v3'),
+  )
+  if (saved) s = saved
 } catch {}
+init(s)
+see(s)
 const button = (a, label, help = '', disabled = false) =>
   `<button data-action="${a}" title="${help}" ${disabled ? 'disabled' : ''}>${label}</button>`
 const bonus = (name) =>
@@ -56,6 +67,8 @@ function hint() {
       s.stone ? 'Stone skin ' + s.stone : '',
       s.poison ? 'Poison ' + s.poison : '',
       s.ward ? 'Ward ' + s.ward : '',
+      s.effects.hide ? 'Hidden ' + s.effects.hide : '',
+      s.effects.summon ? 'Summon ' + s.effects.summon : '',
       'Walk into enemies to attack. Step onto loot to collect it.',
     ]
       .filter(Boolean)
@@ -86,6 +99,7 @@ $('zoom').onclick = () => {
 }
 window.addEventListener('resize', centre)
 function render() {
+  init(s)
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
@@ -109,11 +123,27 @@ function render() {
     s.known.length +
     ' spells ' +
     (!s.town && !s.end ? button('Town', 'Visit town') : '')
+  if (s.branch)
+    $('location').textContent = [
+      'The Shipwreck',
+      'Silent Abbey',
+      'Dragon Ruins',
+    ][chapter(s)]
+  if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
   $('inspect').textContent = hint()
   $('hero').innerHTML =
-    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.role} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
-  sprite($('portrait').getContext('2d'), 0, 0, 0, 156, 184)
+    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
+  sprite($('portrait').getContext('2d'), 28 + s.portrait, 0, 0, 156, 184)
+  $('profile').textContent =
+    s.role +
+    ' · ' +
+    s.background +
+    ' · ' +
+    s.mode +
+    (s.injury ? ' · Injured' : '') +
+    (s.wear >= 40 ? ' · Worn weapon' : '')
+  $('load').textContent = 'Load ' + mass(s) + ' / ' + capacity(s)
   $('stats').innerHTML =
     (s.points
       ? `<div class="wide">${s.points} attribute points available</div>`
@@ -154,14 +184,14 @@ function render() {
       )
       .join('') || '<small>Empty</small>'
   $('actions').innerHTML =
-    spells
-      .filter(([name]) => s.known.includes(name))
-      .map(([name, cost, help], i) =>
+    s.hotbar
+      .map((id) => spells.find(([name]) => name === id))
+      .map(([name, cost, help]) =>
         button(
           name,
           name +
             '<small>' +
-            ((s.known.indexOf(name) + 1) % 10) +
+            ((s.hotbar.indexOf(name) + 1) % 10) +
             ' · ' +
             cost +
             ' MP</small>',
@@ -182,7 +212,24 @@ function render() {
       'Restore mana',
       !s.tonics || s.mp === v.MP,
     ) +
-    button('Wait', 'Wait<small>+1 MP</small>', 'Space')
+    button('Wait', 'Wait<small>+1 MP</small>', 'Space') +
+    button('Search', 'Search<small>4 steps</small>') +
+    s.belt
+      .map((id, i) =>
+        button('Quick:' + i, label(s, id) + '<small>Belt</small>'),
+      )
+      .join('')
+  for (const b of document.querySelectorAll('#gear button,#pack button')) {
+    b.draggable = !b.disabled
+    b.ondragstart = (e) =>
+      e.dataTransfer.setData('text/plain', b.dataset.action)
+    b.ondragover = (e) => e.preventDefault()
+    b.ondrop = (e) => {
+      e.preventDefault()
+      const id = e.dataTransfer.getData('text/plain')
+      if (s.pack.includes(id) && item(s, id)[0] === b.dataset.action) play(id)
+    }
+  }
   $('log').replaceChildren(
     ...[s.end, ...s.log].filter(Boolean).map((line) => {
       const row = document.createElement('div')
@@ -210,10 +257,11 @@ function play(a) {
     : a === 'Hoarfrost'
       ? targets(s, 3).map((f) => f.pos)
       : [s.pos]
+  const wasBranch = !!s.branch
   const wasTown = s.town
   const depth = s.depth
   act(s, a)
-  if (s.depth !== depth) {
+  if (s.depth !== depth || wasBranch !== !!s.branch) {
     tab = 'Inn'
     checkpoint()
   }
@@ -231,11 +279,23 @@ function play(a) {
 function walk(goal) {
   clearTimeout(timer)
   if (s.end) return
-  const next = path(s, s.pos, goal)[0]
+  if (!s.seen.includes(goal) && !s.charted.includes(goal)) return
+  const next = path(
+    s,
+    s.pos,
+    goal,
+    [...s.map].flatMap((c, i) =>
+      c !== '#' && !s.seen.includes(i) && i !== goal ? [i] : [],
+    ),
+  )[0]
   if (next === undefined) return
   const danger = () => s.foes.some((f) => path(s, f.pos, s.pos).length <= 5)
   const stop =
-    danger() || s.traps.includes(next) || s.loot[next] || s.map[next] === '>'
+    danger() ||
+    s.terrain[next] ||
+    s.traps.includes(next) ||
+    s.loot[next] ||
+    s.map[next] === '>'
   play(next - s.pos)
   if (!stop && !danger() && s.pos !== goal)
     timer = setTimeout(() => walk(goal), 150)
@@ -251,11 +311,34 @@ map.onclick = (e) => walk(cell(e))
 map.onpointermove = (e) => {
   const i = cell(e),
     f = s.foes.find((f) => f.pos === i)
+  if (!view(s).has(i)) {
+    $('inspect').textContent = s.seen.includes(i)
+      ? 'Previously explored'
+      : 'Unexplored'
+    return
+  }
+  if (
+    f &&
+    monsters[f.type][1] === 20 &&
+    !f.mark &&
+    !s.effects.sight &&
+    distance(s.pos, i) > 1
+  ) {
+    $('inspect').textContent = 'Chest'
+    return
+  }
   $('inspect').textContent =
     s.end ||
     (f
-      ? monsters[f.type][0] + ' · ' + f.hp + ' HP · ' + monsters[f.type][4]
+      ? (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]) +
+        ' · ' +
+        f.hp +
+        ' HP · ' +
+        monsters[f.type][4]
       : label(s, s.loot[i]) ||
+        (s.terrain[i] !== 'cache' || s.charted.includes(i)
+          ? s.terrain[i]
+          : null) ||
         (s.traps.includes(i)
           ? 'Spike trap'
           : s.map[i] === '>'
@@ -270,7 +353,8 @@ document.addEventListener('click', (e) => {
     return
   }
   if (e.target.id === 'retry') {
-    s = JSON.parse(localStorage.getItem(key + '-checkpoint'))
+    s = init(current().checkpoint)
+    see(s)
     render()
     return
   }
@@ -297,7 +381,7 @@ $('help').onclick = () => {
 }
 $('reset').onclick = () => {
   clearTimeout(timer)
-  if (s.end || confirm('Discard this expedition and start again?')) {
+  if (s.end || confirm('Archive this expedition and start a new one?')) {
     newGame()
   }
 }
@@ -316,7 +400,7 @@ document.addEventListener('keydown', (e) => {
   if (
     s.town ||
     s.end ||
-    $('book').open ||
+    document.querySelector('dialog[open]') ||
     dialog.open ||
     e.altKey ||
     e.ctrlKey ||
@@ -325,7 +409,7 @@ document.addEventListener('keydown', (e) => {
     return
   const a =
     keys[e.key.toLowerCase()] ??
-    (/^[0-9]$/.test(e.key) ? s.known[(Number(e.key) + 9) % 10] : undefined)
+    (/^[0-9]$/.test(e.key) ? s.hotbar[(Number(e.key) + 9) % 10] : undefined)
   if (a !== undefined) {
     e.preventDefault()
     play(a)
@@ -367,8 +451,12 @@ $('journal').onclick = () => {
           help +
           ' ' +
           (s.known.includes(name)
-            ? 'Key ' + ((s.known.indexOf(name) + 1) % 10)
-            : 'Available from ' + towns[Math.floor((i - 4) / 2)] + '.') +
+            ? s.hotbar.includes(name)
+              ? 'Key ' + ((s.hotbar.indexOf(name) + 1) % 10)
+              : 'Learnt · Prepare in Adventure'
+            : 'Available from ' +
+              towns[magic[name]?.tier ?? Math.floor((i - 4) / 2)] +
+              '.') +
           '</small></p>',
       )
       .join('') +
@@ -377,32 +465,114 @@ $('journal').onclick = () => {
     '</small>'
   $('book').showModal()
 }
+
+function current() {
+  let cp = null
+  try {
+    cp = JSON.parse(
+      localStorage.getItem(key + '-checkpoint') ??
+        localStorage.getItem('last-beacon-v3-checkpoint'),
+    )
+  } catch {}
+  return bundle(s, cp?.world === s.world ? init(cp) : null)
+}
+saves(
+  current,
+  (data) => {
+    clearTimeout(timer)
+    localStorage.setItem(key + '-checkpoint', JSON.stringify(data.checkpoint))
+    s = init(data.state)
+    see(s)
+    tab = 'Inn'
+    render()
+    window.scrollTo(0, 0)
+  },
+  () => clearTimeout(timer),
+)
+const ambience = new Audio('vault.mp3')
+ambience.loop = true
+$('sound').onclick = async () => {
+  if (ambience.paused) await ambience.play()
+  else ambience.pause()
+  $('sound').textContent = ambience.paused ? 'Sound off' : 'Sound on'
+}
 let tab = 'Inn'
 function checkpoint() {
   try {
     localStorage.setItem(key + '-checkpoint', JSON.stringify(s))
   } catch {}
 }
-function newGame() {
+function newGame(action = '', draft = '') {
+  const last = s
+  if (last) {
+    try {
+      const k = 'last-beacon-library-v1',
+        list = JSON.parse(localStorage.getItem(k) || '[]')
+      list.unshift({
+        name: 'Before new expedition',
+        when: new Date().toISOString(),
+        data: current(),
+      })
+      localStorage.setItem(k, JSON.stringify(list))
+    } catch {
+      if (!confirm('Storage unavailable. Continue without a recovery save?'))
+        return
+    }
+  }
   tab = 'Inn'
-  s = fresh()
+  const date = new Date().toISOString().slice(0, 10)
+  s = fresh(action === 'Daily' ? Number(date.replaceAll('-', '')) : undefined)
+  s.history = last.history.slice(-15)
+  if (last.end || action === 'Retire')
+    s.history.push({
+      name: last.name,
+      role: last.role,
+      alive: !!last.hp,
+      depth: last.depth,
+      gear: Object.values(last.gear)
+        .filter(Boolean)
+        .map((id) => last.relics[id]?.name ?? id),
+    })
+  if (action === 'Daily') s.daily = date
+  if (!s.daily && s.history.some((h) => !h.alive && h.depth === 0)) {
+    enter(s, 0)
+    s.town = true
+  }
+  if (action === 'Trial') {
+    s.custom = draft
+    s.relics = {}
+    enter(s, 0)
+    s.town = true
+  }
+  if (action === 'Plus') {
+    s.cycle = last.cycle + 1
+    s.base = { ...last.base }
+    s.known = [...last.known]
+    s.hotbar = [...last.hotbar]
+    s.hp = stats(s).HP
+    s.mp = stats(s).MP
+    enter(s, 0)
+    s.town = true
+  }
   checkpoint()
   render()
 }
 function hub() {
   const region = chapter(s)
   const art =
-    '<div class="vista" style="background-position:center ' +
+    '<div class="vista" style="filter:brightness(' +
+    (s.rep[region] >= 5 ? 1.14 : 1) +
+    ');background-position:center ' +
     region * 50 +
     '%"><h2>' +
     towns[region] +
+    (s.rep[region] >= 5 ? ' · Rebuilt' : '') +
     '</h2></div>'
   if (s.end) {
     let retry = false
     try {
       retry =
-        !s.hp &&
-        JSON.parse(localStorage.getItem(key + '-checkpoint'))?.world === s.world
+        s.mode !== 'Ironman' && !s.hp && current().checkpoint?.world === s.world
     } catch {}
     $('hub').innerHTML =
       art +
@@ -473,9 +643,11 @@ function hub() {
     content =
       button(
         'Rest',
-        s.rested ? 'Rest · 8g' : 'Rest · Free',
+        s.rested && !s.furniture.includes('Hearth')
+          ? 'Rest · 8g'
+          : 'Rest · Free',
         'Restore health and mana',
-        s.rested && s.gold < 8,
+        s.rested && !s.furniture.includes('Hearth') && s.gold < 8,
       ) +
       button(
         'Bounty',
@@ -532,13 +704,26 @@ function hub() {
   $('hub').innerHTML =
     art +
     '<article><p>' +
-    (s.depth % 4 === 0 ? lore[region] : rumours[s.depth]) +
+    (s.daily ? 'Daily challenge · ' + s.daily + ' · ' : '') +
+    (s.cycle ? 'New Game +' + s.cycle + ' · ' : '') +
+    (s.custom
+      ? 'Custom trial. Collect the ember and reach the stairs.'
+      : s.depth % 4 === 0
+        ? lore[region]
+        : rumours[s.depth]) +
     '</p>' +
     choose +
     '<div class="flex"><b>' +
     s.gold +
     ' gold</b>' +
-    button('Depart', 'Enter ' + floors[s.depth] + ' →') +
+    button(
+      'Depart',
+      s.custom
+        ? 'Enter trial →'
+        : s.branch
+          ? 'Resume branch →'
+          : 'Enter ' + floors[s.depth] + ' →',
+    ) +
     '</div><nav>' +
     tabs
       .map(
@@ -556,6 +741,19 @@ function hub() {
     content +
     '</div></article>'
 }
+panels(
+  () => s,
+  play,
+  render,
+  () => clearTimeout(timer),
+  newGame,
+)
+$('pack').ondragover = (e) => e.preventDefault()
+$('pack').ondrop = (e) => {
+  e.preventDefault()
+  const slot = e.dataTransfer.getData('text/plain')
+  if (Object.hasOwn(s.gear, slot)) play(slot)
+}
 try {
   await ready
   render()
@@ -564,4 +762,16 @@ try {
   $('hub').textContent =
     'The campaign could not load. Refresh to retry, or choose New game to reset your save.'
   console.error(error)
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .register('./sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      $('offline').textContent = 'Offline files ready'
+    })
+    .catch(() => {
+      $('offline').textContent = 'Online only'
+    })
 }

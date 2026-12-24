@@ -1,0 +1,121 @@
+import { backup, decode, code } from './saves.mjs'
+import { saveLocation } from './saves.mjs'
+export function saves(current, replace, pause) {
+  const $ = (id) => document.getElementById(id),
+    dlg = $('saves'),
+    status = $('saveStatus'),
+    area = $('restoreCode')
+  const slotKey = 'last-beacon-library-v1'
+  const read = () => JSON.parse(localStorage.getItem(slotKey) || '[]')
+  const write = (list) => localStorage.setItem(slotKey, JSON.stringify(list))
+  const summary = (s) =>
+    [s.name || s.role, 'Lv ' + s.level, saveLocation(s), 'Turn ' + s.turn].join(
+      ' · ',
+    )
+  function add(name, data) {
+    const list = read()
+    list.unshift({ name, when: new Date().toISOString(), data })
+    write(list)
+  }
+  function task(fn) {
+    return async () => {
+      try {
+        await fn()
+      } catch (e) {
+        status.textContent =
+          e.name === 'QuotaExceededError'
+            ? 'Storage full. Download a backup before removing old saves.'
+            : 'Unable to complete this action. Check the file or code and browser storage.'
+      }
+    }
+  }
+  function control(title, fn) {
+    const b = document.createElement('button')
+    b.textContent = title
+    b.onclick = task(fn)
+    return b
+  }
+  async function download(data) {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(
+      new Blob([await backup(data)], { type: 'application/json' }),
+    )
+    a.download =
+      'last-beacon-' + data.state.world + '-turn-' + data.state.turn + '.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    status.textContent = 'Backup download requested.'
+  }
+  async function copy(data) {
+    area.value = await code(data)
+    area.select()
+    try {
+      await navigator.clipboard.writeText(area.value)
+      status.textContent = 'Restore code copied.'
+    } catch {
+      status.textContent = 'Select and copy the complete code below.'
+    }
+  }
+  async function restore(input) {
+    const data = await decode(input)
+    if (
+      !confirm(
+        'Load ' +
+          summary(data.state) +
+          '? Your current game will be kept as a recovery save.',
+      )
+    )
+      return
+    add('Before restore', current())
+    replace(data)
+    dlg.close()
+  }
+  function list() {
+    $('slots').replaceChildren()
+    for (const entry of read()) {
+      const row = document.createElement('div'),
+        description = document.createElement('small')
+      description.textContent =
+        entry.name +
+        ' · ' +
+        summary(entry.data.state) +
+        ' · ' +
+        new Date(entry.when).toLocaleString('en-AU')
+      row.append(
+        description,
+        control('Load', async () => restore(await backup(entry.data))),
+        control('Download', () => download(entry.data)),
+        control('Code', () => copy(entry.data)),
+        control('Delete', () => {
+          if (confirm('Delete this named save?')) {
+            write(read().filter((x) => x.when !== entry.when))
+            list()
+          }
+        }),
+      )
+      $('slots').append(row)
+    }
+  }
+  $('manage').onclick = task(() => {
+    pause()
+    area.value = ''
+    status.textContent = summary(current().state)
+    dlg.showModal()
+    list()
+  })
+  $('snapshot').onclick = task(() => {
+    add($('slotName').value.trim() || 'Expedition', current())
+    $('slotName').value = ''
+    list()
+    status.textContent = 'Named save created.'
+  })
+  $('download').onclick = task(() => download(current()))
+  $('copyCode').onclick = task(() => copy(current()))
+  $('importCode').onclick = task(() => restore(area.value))
+  $('upload').onchange = task(async () => {
+    const file = $('upload').files[0]
+    $('upload').value = ''
+    if (!file || file.size > 2000000) throw Error()
+    await restore(await file.text())
+  })
+}

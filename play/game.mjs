@@ -1,4 +1,19 @@
 import {
+  init,
+  remember,
+  decorate,
+  see,
+  modify,
+  learn,
+  find,
+  terrain,
+  cast,
+  upkeep,
+  extra,
+  distance,
+} from './adventure.mjs'
+import { magic, beasts, tomes } from './codex.mjs'
+import {
   generate,
   width,
   dirs,
@@ -9,6 +24,7 @@ import {
   towns,
 } from './world.mjs'
 export const monsters = {
+  ...beasts,
   r: ['Grave rat', 1, 7, 3, 'Bites at close range'],
   s: ['Bone guard', 2, 16, 6, 'Blocks 2 melee damage'],
   a: ['Crypt spider', 4, 12, 4, 'Poisons for three turns'],
@@ -19,6 +35,9 @@ export const monsters = {
   k: ['Drowned king', 6, 92, 12, 'Every third blow deals 5 extra damage'],
 }
 export const items = {
+  Widowfang: ['Weapon', 'Attack', 10, 9],
+  Winterheart: ['Neck', 'Constitution', 7, 7],
+  'Crown of dawn': ['Head', 'Intelligence', 10, 4],
   'Iron sword': ['Weapon', 'Attack', 3, 0],
   'Hand axe': ['Weapon', 'Attack', 5, 1],
   'Kite shield': ['Shield', 'Armour', 2, 2],
@@ -61,6 +80,7 @@ export const spells = [
     'Restore half your health and freeze nearby enemies for a turn.',
   ],
 ]
+spells.push(...tomes)
 export const roles = {
   Warden: 'Resist 1 damage from each hit.',
   Seer: 'Regain 3 mana whenever you slay a foe.',
@@ -80,6 +100,7 @@ export function stats(s) {
   v.HP = 14 + 4 * v.Constitution
   v.MP = 4 + 3 * v.Intelligence
   v.crit = Math.min(90, v.Dexterity * 4 + (s.role === 'Scout' ? 15 : 0))
+  modify(s, v)
   return v
 }
 function note(s, message) {
@@ -99,7 +120,20 @@ export function label(s, id) {
       : (r.cursed ? 'Cursed ' : '') + r.name
 }
 export function enter(s, depth) {
-  const map = (s.map = generate(s.world, depth)),
+  init(s)
+  if (s.map && depth !== s.depth) {
+    s.bounties[chapter(s)] = s.bounty
+    remember(s)
+  }
+  if (s.visited[depth]) {
+    Object.assign(s, structuredClone(s.visited[depth]))
+    s.depth = depth
+    s.bounty = s.bounties[chapter(s)] ?? 0
+    s.town = false
+    see(s)
+    return
+  }
+  const map = (s.map = s.custom || generate(s.world, depth)),
     pick = random(s.world ^ ((depth + 1) * 7919))
   s.depth = depth
   s.pos = map.indexOf('@')
@@ -159,6 +193,37 @@ export function enter(s, depth) {
     if (type === '?') s.loot[i] = 'Survivor'
     if (type === '^') s.traps.push(i)
   }
+  if (!s.custom) decorate(s)
+  else {
+    s.seen = []
+    s.charted = []
+    s.terrain = {}
+    s.glyphs = {}
+    s.corpses = []
+  }
+  const ghost = s.history.findLast((h) => !h.alive && h.depth === depth)
+  if (ghost && !s.daily && !s.custom) {
+    const pos = [...s.map].findIndex(
+      (c, i) =>
+        c === '.' && distance(i, s.pos) > 5 && !s.loot[i] && !s.terrain[i],
+    )
+    if (pos > 0)
+      s.foes.push({
+        type: 'beast7t2',
+        ghost: ghost.name,
+        inherited: ghost.gear,
+        pos,
+        hp: 20,
+        ice: 0,
+        hits: 0,
+      })
+  }
+  for (const f of s.foes) {
+    if (beasts[f.type]) f.hp = monsters[f.type][2] + depth * 2
+    f.hp += s.cycle * 6 + (f.inherited?.length ?? 0) * 2
+    f.max = f.hp
+  }
+  see(s)
   note(s, objective(s) + '.')
 }
 export function fresh(seed = Math.floor(Math.random() * 4294967296)) {
@@ -212,7 +277,7 @@ export function path(s, start, goal, blocked = []) {
     if (p === goal) return route.slice(1)
     for (const d of dirs) {
       const next = p + d
-      if (s.map[next] !== '#' && !seen.has(next)) {
+      if (s.map[next] && s.map[next] !== '#' && !seen.has(next)) {
         seen.add(next)
         queue.push([...route, next])
       }
@@ -240,14 +305,23 @@ export function targets(s, range = 5) {
     .map((t) => t.f)
 }
 function strike(s, f, damage) {
-  const name = monsters[f.type][0]
+  if (s.gear.Weapon === 'Widowfang' && f.hp <= damage)
+    s.hp = Math.min(stats(s).HP, s.hp + 5)
+  const name = f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]
   f.hp -= damage
   note(s, name + ' takes ' + damage + ' damage.')
   if (f.hp > 0) return
   s.foes.splice(s.foes.indexOf(f), 1)
+  if (f.inherited?.length) {
+    s.pack.push(...f.inherited)
+    note(s, 'Recovered the fallen hero’s equipment.')
+  }
   const xp = f.type === 'r' ? 5 : 10
   s.xp += xp
   if (f.mark) s.remaining--
+  s.corpses.push({ pos: f.pos, type: f.type })
+  s.ore += Number(s.kills % 3 === 0)
+  s.herbs += Number(s.kills % 2 === 0) + Number(s.talents.includes('Forager'))
   s.kills++
   if (s.role === 'Seer') s.mp = Math.min(stats(s).MP, s.mp + 3)
   if (s.bounty >= 0) s.bounty++
@@ -263,10 +337,12 @@ function strike(s, f, damage) {
     v: 'Frostbrand',
     h: 'Witch iron',
   }[f.type]
-  if (!s.loot[f.pos] && s.map[f.pos] !== '>') s.loot[f.pos] = drop
+  if (!s.loot[f.pos] && s.map[f.pos] !== '>')
+    s.loot[f.pos] = drop ?? (s.kills % 2 ? 'Mana tonic' : 'Healing flask')
   note(s, name + ' slain. +' + xp + ' XP, +' + coins + ' gold.')
   if (s.xp >= 15 * s.level) {
     s.xp -= 15 * s.level++
+    s.training++
     s.points += 2
     s.hp = stats(s).HP
     s.mp = stats(s).MP
@@ -282,7 +358,12 @@ function collect(s) {
   const name = s.loot[s.pos]
   if (!name) return
   delete s.loot[s.pos]
+  if (find(s, name, note)) {
+    if (name !== 'Book') note(s, 'Found ' + name + '.')
+    return
+  }
   if (name === 'Survivor') {
+    s.rep[chapter(s)] += 3
     s.rescues.push(chapter(s))
     s.points++
     s.flasks++
@@ -302,7 +383,22 @@ function enemies(s, v) {
     s.poison--
     note(s, 'Venom costs 1 health.')
   }
-  for (const f of s.foes) {
+  upkeep(s, v, strike)
+  for (const f of [...s.foes]) {
+    if (!s.foes.includes(f)) continue
+    const species = monsters[f.type][5],
+      tier = monsters[f.type][6]
+    if (s.glyphs[f.pos]) {
+      strike(s, f, s.glyphs[f.pos])
+      delete s.glyphs[f.pos]
+      if (f.hp <= 0) continue
+    }
+    if (f.burn) {
+      f.burn--
+      strike(s, f, 2)
+      if (f.hp <= 0) continue
+    } else if (species === 2) f.hp = Math.min(f.max, f.hp + 3)
+    if (s.effects.hide) continue
     if (f.ice) {
       f.ice--
       continue
@@ -313,20 +409,71 @@ function enemies(s, v) {
       s.pos,
       s.foes.map((o) => o.pos),
     )
+    if (f.fear || (species === 1 && f.hp < f.max / 2 && route.length < 4)) {
+      if (f.fear) f.fear--
+      const away = dirs
+        .map((d) => f.pos + d)
+        .find(
+          (i) =>
+            s.map[i] !== '#' &&
+            !s.foes.some((o) => o.pos === i) &&
+            distance(i, s.pos) > distance(f.pos, s.pos),
+        )
+      if (away !== undefined) {
+        f.pos = away
+        continue
+      }
+    }
+    if (species === 5 && !f.raised && route.length <= 5) {
+      const corpse = s.corpses.find(
+        (c) => c.pos !== s.pos && !s.foes.some((o) => o.pos === c.pos),
+      )
+      if (corpse) {
+        f.raised = true
+        s.corpses.splice(s.corpses.indexOf(corpse), 1)
+        s.foes.push({
+          type: 's',
+          hp: 12,
+          max: 12,
+          pos: corpse.pos,
+          hits: 0,
+          ice: 0,
+        })
+        note(s, 'A corpse rises.')
+        continue
+      }
+    }
     const [name, , , power] = monsters[f.type]
     if (
       route.length === 1 ||
-      (['n', 'h'].includes(f.type) &&
+      ((['n', 'h'].includes(f.type) || [1, 6, 11].includes(species)) &&
         route.length <= 4 &&
         route.length &&
         clear(s, f.pos, s.pos))
     ) {
       f.hits++
+      if (tier === 1) s.poison = 2
+      if (tier === 2 || species === 11) s.mp = Math.max(0, s.mp - 1)
+      if (species === 9) s.gold = Math.max(0, s.gold - 2)
+      const pack =
+        species === 0
+          ? s.foes.filter(
+              (o) =>
+                o !== f &&
+                monsters[o.type][5] === 0 &&
+                distance(o.pos, f.pos) < 4,
+            ).length
+          : 0
       if (['a', 'v'].includes(f.type)) s.poison = 3
       if (['w', 'h'].includes(f.type)) s.mp = Math.max(0, s.mp - 2)
       const hit = Math.max(
         1,
         power +
+          Math.floor((f.inherited?.length ?? 0) / 3) +
+          pack +
+          s.cycle +
+          (tier === 4 ? 2 : 0) +
+          (species === 7 && f.hp < f.max / 2 ? 3 : 0) +
           Math.floor(s.depth / 3) +
           (f.type === 'k' && f.hits % 3 === 0 ? 5 : 0) -
           v.Armour -
@@ -335,10 +482,23 @@ function enemies(s, v) {
       )
       s.hp -= hit
       note(s, name + ' hits for ' + hit + '.')
-    } else if (route.length && route.length <= 5) f.pos = route[0]
+    } else if (route.length && route.length <= (species === 10 ? 10 : 5))
+      f.pos = route[0]
   }
   if (s.ward) s.ward--
   if (s.stone) s.stone--
+  if (s.hp <= 0 && s.effects.revive) {
+    s.hp = Math.min(v.HP, s.effects.revive)
+    s.effects.revive = 0
+    note(s, 'Life returns.')
+  }
+  if (s.hp > 0 && s.hp < 5 && !s.injury) {
+    s.injury = 1
+    note(s, 'Injured. Seek the inn or cast Cleanse.')
+  }
+  if (s.gear.Neck === 'Winterheart' && s.poison) s.poison = 0
+  if (s.gear.Head === 'Crown of dawn' && s.turn % 3 === 0)
+    s.mp = Math.min(v.MP, s.mp + 1)
   if (s.hp <= 0) {
     s.hp = 0
     s.end =
@@ -348,6 +508,13 @@ function enemies(s, v) {
   }
 }
 export function act(s, a) {
+  init(s)
+  const turn = s.turn
+  perform(s, a)
+  if (s.turn !== turn || a === 'Depart' || a === 'Breach') see(s)
+  if (s.charted.length > 100) s.charted = [...new Set(s.charted)]
+}
+function perform(s, a) {
   if (s.end) return
   const v = stats(s)
   if (attrs.includes(a)) {
@@ -379,6 +546,21 @@ export function act(s, a) {
     s.mp = Math.min(s.mp, stats(s).MP)
     return
   }
+  if (typeof a === 'string' && a.startsWith('Quick:')) {
+    const id = s.belt[Number(a.split(':')[1])]
+    if (id) {
+      extra(s, a, note, stats)
+      perform(s, id)
+    }
+    return
+  }
+  if (extra(s, a, note, stats)) {
+    if (!s.town && ['Search', 'Breach', 'Collapse'].includes(a)) {
+      s.turn++
+      enemies(s, v)
+    }
+    return
+  }
   if (s.town) return trade(s, a)
   if (a === 'Town') {
     if (s.foes.some((f) => path(s, s.pos, f.pos).length <= 3))
@@ -387,11 +569,15 @@ export function act(s, a) {
     note(s, 'Returned to ' + towns[chapter(s)] + '.')
     return
   }
+  const scroll = a === 'Scroll' && s.scrolls.length
+  if (scroll) a = s.scrolls[0]
+  const custom = magic[a]
   const spell = spells.find(([name]) => name === a)
   if (spell) {
-    if (!s.known.includes(a)) return note(s, 'Learn this spell from the sage.')
-    const foes = targets(s, a === 'Hoarfrost' ? 3 : 5)
-    if (s.mp < spell[1]) return note(s, 'Insufficient mana.')
+    if (!scroll && !s.known.includes(a))
+      return note(s, 'Learn this spell from the sage.')
+    const foes = targets(s, a === 'Hoarfrost' ? 3 : custom?.range || 5)
+    if (!scroll && s.mp < spell[1]) return note(s, 'Insufficient mana.')
     if (
       !foes.length &&
       [
@@ -407,7 +593,37 @@ export function act(s, a) {
       return note(s, 'Already at full health.')
     if (a === 'Purify' && !s.poison && !bound(s).length)
       return note(s, 'No known curses or venom.')
-    s.mp -= spell[1]
+    if (custom?.count && !foes.length) return note(s, 'No target in sight.')
+    if (scroll) s.scrolls.shift()
+    else s.mp -= spell[1]
+    v.Intelligence += Number(s.furniture.includes('Desk'))
+    const school = custom?.school ?? 'Foundations'
+    s.mastery[school] = (s.mastery[school] || 0) + 1
+    v.Intelligence +=
+      Math.min(5, Math.floor(s.mastery[school] / 8)) +
+      (s.talents.includes('Archmage') ? 5 : 0) +
+      (s.focus === school ? 3 : 0)
+    if (custom) cast(s, custom, foes, v, strike, path, note)
+    if (
+      ['Fire bolt', 'Spark', 'Inferno', 'Forked flame'].includes(a) &&
+      foes[0]
+    )
+      foes[0].burn = 4
+    for (const i of Object.keys(s.terrain).map(Number))
+      if (distance(i, s.pos) <= 3) {
+        if (
+          (a === 'Hoarfrost' || custom?.kind === 'frost') &&
+          ['water', 'lava'].includes(s.terrain[i])
+        )
+          s.terrain[i] = 'ice'
+        if (
+          (a === 'Fire bolt' || custom?.kind === 'fire') &&
+          s.terrain[i] === 'oil'
+        ) {
+          delete s.terrain[i]
+          for (const f of s.foes) if (distance(i, f.pos) <= 2) f.burn = 4
+        }
+      }
     if (a === 'Purify') cleanse(s)
     if (a === 'Stone skin') s.stone = 9
     if (a === 'Second wind') {
@@ -435,6 +651,12 @@ export function act(s, a) {
       s.poison = 0
     }
     if (a === 'Ward') s.ward = 6
+  } else if (a === 'Vial' && s.vials.length) {
+    const kind = s.vials.shift()
+    if (kind === 0) s.hp = Math.min(v.HP, s.hp + 18)
+    if (kind === 1) s.mp = v.MP
+    if (kind === 2) s.poison = 3
+    note(s, ['Healing vial.', 'Mana restored.', 'Poison!'][kind])
   } else if (a === 'Flask') {
     if (!s.flasks || s.hp === v.HP) return
     s.flasks--
@@ -446,7 +668,7 @@ export function act(s, a) {
     s.mp = Math.min(v.MP, s.mp + 12)
     note(s, 'Drank a mana tonic.')
   } else if (a === 'Wait') {
-    s.mp = Math.min(v.MP, s.mp + 1)
+    s.mp = Math.min(v.MP, s.mp + 1 + Number(s.talents.includes('Channel')))
     note(s, 'You wait and gather mana.')
   } else {
     if (!dirs.includes(a) || s.map[s.pos + a] === '#') return
@@ -455,10 +677,40 @@ export function act(s, a) {
       s.seed = (1664525 * s.seed + 1013904223) >>> 0
       const crit = s.seed % 100 < v.crit
       if (crit) note(s, 'Critical strike!')
-      strike(s, f, v.Attack * (crit ? 2 : 1) - (f.type === 's' ? 2 : 0))
+      const species = monsters[f.type][5]
+      const weapon = s.gear.Weapon || 'Unarmed'
+      s.gearSkills[weapon] = (s.gearSkills[weapon] || 0) + 1
+      s.wear++
+      strike(
+        s,
+        f,
+        Math.max(
+          1,
+          v.Attack * (crit ? 2 : 1) -
+            (f.type === 's' || species === 8 ? 2 : 0) -
+            (monsters[f.type][6] === 3 ? 2 : 0) -
+            s.injury,
+        ),
+      )
+      if (species === 3 && f.hp > 3 && !f.split) {
+        const pos = dirs
+          .map((d) => f.pos + d)
+          .find(
+            (i) =>
+              s.map[i] !== '#' &&
+              i !== s.pos &&
+              !s.foes.some((o) => o.pos === i),
+          )
+        if (pos) {
+          f.split = true
+          f.hp = Math.ceil(f.hp / 2)
+          s.foes.push({ ...f, pos })
+        }
+      }
     } else {
       s.pos += a
       collect(s)
+      terrain(s, note)
       if (s.traps.includes(s.pos)) {
         s.traps.splice(s.traps.indexOf(s.pos), 1)
         const damage =
@@ -477,13 +729,25 @@ export function act(s, a) {
         if (s.remaining) note(s, objective(s) + ' first.')
         else {
           s.turn++
-          if (s.depth === 11) {
-            s.end = 'The beacon burns. The fleet is safe!'
+          if (s.branch) {
+            const c = chapter(s),
+              prize = ['Widowfang', 'Winterheart', 'Crown of dawn'][c]
+            s.branches.push(c)
+            s.pack.push(prize)
+            extra(s, 'Return', note, stats)
+            note(s, 'Recovered ' + prize + '.')
             return
           }
+          if (s.depth === 11 || s.custom) {
+            s.end = s.custom
+              ? 'Trial complete.'
+              : 'The beacon burns. The fleet is safe!'
+            return
+          }
+          const first = !s.visited[s.depth + 1]
           enter(s, s.depth + 1)
-          s.rested = false
-          if (s.depth % 4 === 0) {
+          if (first) s.rested = false
+          if (first && s.depth % 4 === 0) {
             s.town = true
             s.hp = v.HP
             s.mp = v.MP
@@ -495,7 +759,7 @@ export function act(s, a) {
     }
   }
   s.turn++
-  enemies(s, stats(s))
+  if (!s.town) enemies(s, stats(s))
 }
 
 export function bound(s) {
@@ -529,6 +793,12 @@ export function stock(s) {
     })
   for (const [name] of spells.slice(4, 6 + 2 * chapter(s)))
     if (!s.known.includes(name)) offers[name] = 25 + chapter(s) * 5
+  for (const [id, m] of Object.entries(magic))
+    if (m.tier <= chapter(s) && !s.known.includes(id))
+      offers[id] = 15 + m.tier * 12
+  if (s.rep[chapter(s)] >= 5)
+    for (const key of Object.keys(offers))
+      offers[key] = Math.max(5, offers[key] - 3)
   return offers
 }
 export function price(s, id) {
@@ -547,6 +817,7 @@ function trade(s, a) {
   }
   if (a === 'Bounty' && s.bounty >= 8) {
     s.gold += 35
+    s.rep[chapter(s)] += 2
     s.bounty = -1
     return note(s, 'Bounty paid. +35 gold.')
   }
@@ -579,10 +850,14 @@ function trade(s, a) {
     cleanse(s)
     return note(s, 'All known curses lifted.')
   }
-  if (a === 'Rest' && pay(s.rested ? 8 : 0)) {
+  if (
+    a === 'Rest' &&
+    pay(s.rested && !s.furniture.includes('Hearth') ? 8 : 0)
+  ) {
     s.hp = stats(s).HP
     s.mp = stats(s).MP
     s.poison = 0
+    s.injury = 0
     s.rested = true
     return note(s, 'Rested at the inn. Health and mana restored.')
   }
@@ -591,7 +866,7 @@ function trade(s, a) {
     if (id === 'Healing flask') s.flasks++
     else if (id === 'Mana tonic') s.tonics++
     else if (items[id]) s.pack.push(id)
-    else s.known.push(id)
+    else learn(s, id)
     note(s, 'Acquired ' + id + '.')
   }
 }

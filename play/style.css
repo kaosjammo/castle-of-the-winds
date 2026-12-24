@@ -458,3 +458,214 @@ nav button {
     font-size: 15px;
   }
 }
+header {
+  flex-wrap: wrap;
+}
+#saves,
+#adventure {
+  width: min(680px, 95vw);
+  max-width: 95vw;
+  padding: 20px;
+  max-height: 90dvh;
+}
+.close {
+  float: right;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0;
+}
+textarea,
+input,
+select {
+  max-width: 100%;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  background: #0b0b0a;
+  color: var(--text);
+  font: 15px system-ui;
+}
+textarea {
+  width: 100%;
+  margin: 10px 0;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+#slots > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+#slots button {
+  font-size: 14px;
+  margin: 5px 4px 0 0;
+}
+#saveStatus,
+#feedback {
+  color: var(--gold);
+}
+@media (max-width: 670px) {
+  header h1 {
+    width: 100%;
+  }
+  header {
+    gap: 4px;
+  }
+  header button {
+    flex: auto;
+  }
+}
+#detail {
+  font-size: 15px;
+}
+#sections button {
+  font-size: 14px;
+}
+#detail .options > div {
+  flex: auto;
+}
+#detail .options > button {
+  max-width: 100%;
+}
+#detail small {
+  max-width: 38ch;
+}
+#detail .bagrow {
+  width: 100%;
+  padding: 6px;
+  border-bottom: 1px solid #453a2a;
+}
+.bagrow button {
+  font-size: 13px;
+  padding: 5px;
+  margin-left: 4px;
+}
+.face {
+  display: block;
+  margin: auto;
+  width: 70px;
+  height: 70px;
+  background: url(beasts.png) no-repeat;
+  background-size: 400%;
+}
+#profile,
+#load {
+  margin: 6px 0;
+  color: var(--muted);
+}
+.land {
+  background: linear-gradient(#221b14c9, #20190fce), url(stone.png);
+  border: 1px solid var(--edge);
+}
+.land svg {
+  width: 100%;
+}
+.water {
+  min-width: 100%;
+  height: 28px;
+  background: linear-gradient(90deg, #244557 35%, #b5924e 35% 65%, #244557 65%);
+  position: relative;
+}
+#float {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 6px;
+  background: white;
+}
+#float.cast {
+  animation: drift 2s linear infinite;
+}
+@keyframes drift {
+  from {
+    left: 0;
+  }
+  to {
+    left: 99%;
+  }
+}
+#editor {
+  display: grid;
+  grid-template-columns: repeat(23, 1fr);
+  margin: 12px 0;
+}
+#editor button {
+  padding: 0;
+  aspect-ratio: 1;
+  border: 0;
+  font: 12px monospace;
+}
+#editor .rock {
+  color: #4c463f;
+  background: #090908;
+}
+#hero canvas {
+  object-fit: contain;
+}
+#gear button[draggable='true'],
+#pack button {
+  cursor: grab;
+}
+#gear button:active,
+#pack button:active {
+  cursor: grabbing;
+}
+#detail {
+  overflow-wrap: anywhere;
+}
+.land {
+  position: relative;
+  aspect-ratio: 1.5;
+  background: url(coast.png) center/cover;
+}
+.land button {
+  position: absolute;
+  background: #120f09eb;
+  color: #ffe4b3;
+  transform: translate(-50%, -50%);
+  padding: 4px 6px;
+  font-size: clamp(12px, 2vw, 16px);
+}
+.land button:nth-child(1) {
+  left: 16%;
+  top: 73%;
+}
+.land button:nth-child(2) {
+  left: 50%;
+  top: 26%;
+}
+.land button:nth-child(3) {
+  left: 83%;
+  top: 48%;
+}
+.land button:nth-child(4) {
+  left: 39%;
+  top: 48%;
+}
+.land button:nth-child(5) {
+  left: 77%;
+  top: 86%;
+}
+.land button:nth-child(5)[data-do='Branch'] {
+  border-color: gold;
+}
+.doll {
+  display: grid;
+  grid-template-columns: 1fr 32% 1fr;
+  gap: 4px;
+}
+.doll i {
+  grid-column: 2;
+  grid-row: 1/5;
+  background: url(atlas.png) no-repeat 0 0 /400% 400%;
+  align-self: center;
+  aspect-ratio: 1;
+}
+.doll button:disabled {
+  pointer-events: auto;
+}
+#profile {
+  color: var(--gold);
+}

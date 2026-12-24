@@ -1,3 +1,6 @@
+import { view, distance } from './adventure.mjs'
+export const sheet = new Image()
+sheet.src = 'beasts.png'
 import { width, chapter } from './world.mjs'
 import { monsters, item } from './game.mjs'
 const gear = new Image()
@@ -8,6 +11,7 @@ atlas.src = 'atlas.png'
 stone.src = 'stone.png'
 export const ready = Promise.all([
   gear.decode(),
+  sheet.decode(),
   atlas.decode(),
   stone.decode(),
 ])
@@ -15,6 +19,10 @@ const size = 80
 const x = (i) => (i % width) * size,
   y = (i) => Math.floor(i / width) * size
 export function sprite(ctx, id, left, top, w, h = w, image = atlas) {
+  if (id >= 16) {
+    image = sheet
+    id -= 16
+  }
   const u = (id % 4) * 313.5,
     v = Math.floor(id / 4) * 313.5
   ctx.drawImage(image, u + 2, v + 2, 309, 309, left, top, w, h)
@@ -127,6 +135,30 @@ export function draw(ctx, s) {
     sprite(ctx, id, x(i) + 40 - w / 2, y(i) + 76 - w, w, w, image)
     ctx.restore()
   }
+  const visible = view(s)
+  const seen = new Set([...s.seen, ...s.charted])
+  for (const [key, kind] of Object.entries(s.terrain)) {
+    const i = Number(key)
+    if (kind === 'cache' && !s.charted.includes(i)) continue
+    const [colour, symbol] = {
+      water: ['#23729d', '≈'],
+      oil: ['#1a161a', '●'],
+      ice: ['#71b3d9', '❄'],
+      lava: ['#b6390c', '≈'],
+      plate: ['#72634d', '◇'],
+      cache: ['#907737', '✧'],
+      vault: ['#765329', '⚿'],
+      lever: ['#645139', '⚒'],
+      rubble: ['#484444', '▲'],
+    }[kind]
+    ctx.fillStyle = colour
+    ctx.fillRect(x(i) + 5, y(i) + 5, 70, 70)
+    ctx.font = 'bold 44px Georgia'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#ecd5a1'
+    ctx.fillText(symbol, x(i) + 40, y(i) + 55)
+  }
+  for (const key of Object.keys(s.glyphs)) glow(ctx, +key, 64, '#fb621aff')
   for (const i of s.traps) {
     ctx.fillStyle = '#c26947'
     for (let k = 0; k < 3; k++) {
@@ -161,7 +193,26 @@ export function draw(ctx, s) {
       )
   }
   for (const f of s.foes) {
+    if (!visible.has(f.pos)) continue
     const [, id] = monsters[f.type]
+    if (
+      id === 20 &&
+      !f.mark &&
+      !s.effects.sight &&
+      distance(s.pos, f.pos) > 1
+    ) {
+      piece(f.pos, 7, 0.85)
+      continue
+    }
+    ctx.save()
+    if (id >= 16)
+      ctx.filter = [
+        'none',
+        'hue-rotate(55deg)',
+        'hue-rotate(180deg)',
+        'grayscale(90%)',
+        'sepia(70%)',
+      ][monsters[f.type][6]]
     if (f.mark) {
       glow(ctx, f.pos, 94, '#fb922277')
       ctx.strokeStyle = '#ffca54'
@@ -169,11 +220,17 @@ export function draw(ctx, s) {
       ctx.strokeRect(x(f.pos) + 2, y(f.pos) + 2, 76, 76)
     }
     piece(f.pos, id, f.mark ? 1.12 : id === 1 ? 0.76 : id === 6 ? 1.18 : 0.98)
+    ctx.restore()
     ctx.fillStyle = '#100907'
     ctx.fillRect(x(f.pos) + 10, y(f.pos) + 72, 60, 8)
     ctx.fillStyle = f.ice ? '#88eaff' : '#df5543'
     ctx.fillRect(x(f.pos) + 12, y(f.pos) + 74, (56 * f.hp) / f.max, 4)
   }
+  for (let i = 0; i < map.length; i++)
+    if (!visible.has(i)) {
+      ctx.fillStyle = seen.has(i) ? '#03061195' : '#050608'
+      ctx.fillRect(x(i), y(i), 80, 80)
+    }
   ctx.strokeStyle = s.ward ? '#a7deff' : '#f6d17b'
   ctx.lineWidth = 2
   ctx.strokeRect(x(s.pos) + 1, y(s.pos) + 1, 78, 78)
@@ -183,18 +240,19 @@ export function draw(ctx, s) {
 
 let animation
 export function impact(ctx, s, spell, points) {
-  const colour = {
-    'Fire bolt': '#ff7225',
-    Hoarfrost: '#77ceff',
-    Mend: '#5bffaf',
-    Ward: '#b99aff',
-    'Chain lightning': '#abacff',
-    Leech: '#c73461',
-    Purify: '#ffdb9c',
-    'Stone skin': '#c6b687',
-    Sunburst: '#ffc735',
-    'Second wind': '#7ce6c9',
-  }[spell]
+  const colour =
+    {
+      'Fire bolt': '#ff7225',
+      Hoarfrost: '#77ceff',
+      Mend: '#5bffaf',
+      Ward: '#b99aff',
+      'Chain lightning': '#abacff',
+      Leech: '#c73461',
+      Purify: '#ffdb9c',
+      'Stone skin': '#c6b687',
+      Sunburst: '#ffc735',
+      'Second wind': '#7ce6c9',
+    }[spell] ?? '#d3bef7'
   const start = performance.now(),
     turn = s.turn
   cancelAnimationFrame(animation)

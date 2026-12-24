@@ -40,6 +40,9 @@ export const bosses = ['The Salt Widow', 'The Hollow Abbot', 'The Drowned King']
 export const chapter = (s) => Math.floor(s.depth / 4)
 export function objective(s) {
   if (s.end) return s.hp ? 'The fleet is safe' : 'Fallen in battle'
+  if (s.branch)
+    return s.remaining ? 'Slay the guardian' : 'Claim the relic at the stairs'
+  if (s.custom) return s.remaining ? 'Recover the ember' : 'Reach the exit'
   if (s.remaining === 0)
     return s.depth === 11 ? 'Light the beacon' : 'Take the stairs'
   return [

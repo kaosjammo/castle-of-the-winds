@@ -1,32 +1,45 @@
 # The Last Beacon
 
-[Play the campaign](https://kaosjammo.github.io/castle-of-the-winds/) · [Historical design reference](docs/GAME_DESIGN_SEED.md)
+[Play in your browser](https://kaosjammo.github.io/castle-of-the-winds/) · [Design reference](docs/GAME_DESIGN_SEED.md)
 
-A turn-based browser RPG inspired by the overhead combat and equipment management of Rick Saada’s *Castle of the Winds*. The lighthouse has gone dark. Follow the missing crew from Greyhaven through High Tor to Stormgate and relight the beacon.
+An independent turn-based RPG inspired by the overhead combat and equipment management of Rick Saada’s *Castle of the Winds*. The lighthouse has gone dark. Track a missing crew from Greyhaven through High Tor to Stormgate and relight the beacon.
 
-## Start in Greyhaven
+## Protect your expedition
 
-Pick a Warden for armour, a Seer for mana on kills or a Scout for critical hits and immunity to spikes. Your choice locks when you leave town. Spend your two starting attribute points with the plus buttons. Strength raises attack, intelligence improves spells and mana, constitution raises health and dexterity improves critical hits.
+Open **Saves** at any time. **Save now** makes a separate named snapshot. Loading or importing a save first keeps the current game under **Before restore**.
 
-The campaign has three chapters of four floors each. Each new game draws a seed for the whole journey. Room positions, outlines, routes, chest contents, traps and encounters vary. The Journal lists spells, keyboard shortcuts and clues for three optional rescues.
+- **Download backup** exports a JSON file containing the active run and its retry checkpoint. Choose **Import a backup** on another device to resume.
+- **Copy restore code** makes a compressed string beginning with `LB1-`. Paste the complete string into **Restore code** and select **Restore from code**. A campaign seed alone cannot restore progress.
+- Each named slot has its own download and code buttons. Export the slots you want to keep before clearing site storage. There is no account or cloud sync. Anyone with a file or code can play its contents.
+- Story mode lets you retry a floor. Ironman removes that retry button. Portable saves remain available in either mode.
+- The previous three-chapter save is copied on first use. Its original browser key is left intact. Earlier one-floor and three-floor prototypes have separate, incompatible save formats.
 
-## Exploring and fighting
+If the browser refuses local storage or fills its quota, download a file before leaving. The application checks the backup format, checksum and game data before loading. These checks detect damage and do not prevent save editing.
 
-- Tap a tile, use WASD or press the arrow keys. Walk into a foe to strike. Travel slows to one step near enemies. On small screens, use Zoom for a closer view.
-- Use the spell buttons or keys 1–9 and 0. Fire bolt automatically targets the nearest visible foe in range. Space waits and restores one mana.
-- Step onto treasure to collect it. Select a backpack item to wear it or a worn item to remove it. Sealed gear reveals its identity on wear. A curse binds it to its slot and costs two armour until lifted.
-- Follow the objective above the map. Look for amber crystals, gold-bordered enemies and blue rescue lanterns. Stairs lead down permanently. Defeat the Drowned King and reach the torch on the final floor.
+## First expedition
 
-## Towns
+Choose a Warden, Seer or Scout. In **Adventure → Character** choose a name, portrait, background and rules before leaving town. Spend two starting attribute points. A Warden with a kite shield is a forgiving starting build.
 
-Visit town when the closest enemy is more than three steps away. Returning places you back on the same square. Each region has an eight-kill bounty. Claim it at the inn before moving to the next region. The first rest on each floor is free. Merchants trade equipment and supplies, sages teach spells and identify sealed gear, and shrines lift known curses.
+Move with arrow keys or WASD, or tap an explored tile. On smaller screens, **Zoom** follows the hero. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
 
-The game saves one campaign in this browser when local storage is available. Death offers a retry from the start of the floor. Starting a new campaign replaces the current campaign. Older prototypes used separate save keys.
+The main campaign has twelve seeded floors across three regions. Follow the objective above the map. A gold border marks a hunt target. Blue lanterns indicate survivors. Defeat the Drowned King and reach the torch on the last floor.
 
-## Development
+## Adventure
 
-Run `python3 -m http.server 8000 --directory play` and open http://localhost:8000/. No build or account required. Run `node --test` to check generated maps, combat, equipment, trade and complete expeditions. GitHub Actions publishes the static files to GitHub Pages.
+- **Character** offers three talent paths. Weapon and spell practice grant additional bonuses.
+- **Bags** supports click or drag equipment, a two-slot belt, an inner sack, a town chest and a museum. Excess load disables critical hits. The sage identifies sealed equipment. The shrine lifts known curses.
+- **Magic** lets you specialise in town and assign learnt spells to ten keys, 1–9 and 0. The Journal lists all 58 spells. Find books or purchase spells from a sage.
+- **Atlas** lets you visit explored floors from town, follow rumours to three optional guardians, walk the coast road and complete local errands. Five reputation earns a discount. Use **Visit town** when no enemy is within three steps.
+- **Workshop** offers repairs, reforging, enchantment, alchemy, fishing and a cottage. Reel when the float crosses the gold band.
+- **Guild** lets you hire a companion or retire. Later campaigns can encounter a fallen hero wearing their old gear. **Bestiary** records discoveries across 68 entries, including regional variants.
+- **Challenges** offers a daily UTC seed, New Game Plus after victory, and a single-floor editor. Dungeon codes beginning with `LBMAP1-` share the layout only. Use the Saves menu for actual campaign progress.
 
-## Licence and artwork
+## Offline and development
 
-[MIT](LICENSE) covers this project's original work. The sprite, settlement, equipment and stone texture sheets were generated for this project with OpenAI image generation. No original Castle of the Winds game files are distributed.
+Once **Offline files ready** appears, the game can reopen from the browser cache. Installation options depend on the browser. Sound is optional and starts muted.
+
+Run `python3 -m http.server 8000 --directory play` and open http://localhost:8000/. Use Node 22 or newer for `node --test`. GitHub Actions tests the game and publishes the static assets to GitHub Pages. No build step or server database is required.
+
+## Licence and credits
+
+[MIT](LICENSE) covers this project’s original work. Illustrations and sprite sheets were generated for the game with OpenAI image generation. The dungeon ambience was generated with Sound. No original Castle of the Winds game files are distributed.

@@ -104,8 +104,8 @@ test('buying spells, affordable stock, chapter unlocks and saving', () => {
   assert.ok(stock(s).Sunburst)
   assert.deepEqual(JSON.parse(JSON.stringify(s)), s)
 })
-test('all ten spells have effects and costs', () => {
-  for (const [name, cost] of spells) {
+test('ten foundation spells have effects and costs', () => {
+  for (const [name, cost] of spells.slice(0, 10)) {
     const s = fresh(9)
     act(s, 'Depart')
     s.known = spells.map((x) => x[0])
@@ -119,7 +119,7 @@ test('all ten spells have effects and costs', () => {
     if (['Mend', 'Leech', 'Second wind'].includes(name)) assert.ok(s.hp > 10)
     if (['Hoarfrost', 'Chain lightning', 'Sunburst'].includes(name))
       assert.ok(s.foes.every((f) => f.hp < 80))
-    if (name === 'Fire bolt') assert.equal(s.foes[0].hp, 67)
+    if (name === 'Fire bolt') assert.equal(s.foes[0].hp, 65)
     if (name === 'Ward') assert.equal(s.ward, 5)
     if (name === 'Stone skin') assert.equal(s.stone, 8)
     if (name === 'Purify') assert.equal(s.poison, 0)
