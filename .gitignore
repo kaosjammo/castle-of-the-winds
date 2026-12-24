@@ -1,0 +1,27 @@
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+out/
+coverage/
+.vite/
+.cache/
+
+# Logs & local environment
+*.log
+npm-debug.log*
+.env
+.env.local
+.env.*.local
+
+# Test artifacts
+test-results/
+playwright-report/

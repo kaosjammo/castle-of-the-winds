@@ -1,4 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#c026d3"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">CO</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Castle of the Winds">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14223b"/>
+      <stop offset="100%" stop-color="#274066"/>
+    </linearGradient>
+    <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dbe6f2"/>
+      <stop offset="100%" stop-color="#96abc4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#sky)"/>
+  <!-- Swirling northern wind gusts -->
+  <path d="M9 19 C17 15, 25 15, 31 19 C35 21.5, 42 21, 47 17 C50 14.8, 53 16.5, 52 19.5" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round" opacity="0.85"/>
+  <path d="M12 26 C21 23, 28 24, 34 26.5" fill="none" stroke="#bae6fd" stroke-width="1.8" stroke-linecap="round" opacity="0.65"/>
+  <path d="M40 27 C46 25, 51 25.5, 55 23.5" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
+  <!-- Keep & towers -->
+  <path d="M16 54 V34 H19 V30 H23 V34 H26 V24 H29 V20 H35 V24 H38 V34 H41 V30 H45 V34 H48 V54 Z" fill="url(#stone)"/>
+  <!-- Battlement crenels on central keep -->
+  <rect x="26" y="21" width="3" height="4" fill="#dbe6f2"/>
+  <rect x="30.5" y="21" width="3" height="4" fill="#dbe6f2"/>
+  <rect x="35" y="21" width="3" height="4" fill="#dbe6f2"/>
+  <!-- Banner / pennant -->
+  <line x1="32" y1="21" x2="32" y2="12" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M32 12 L41 14.5 L32 17 Z" fill="#f59e0b"/>
+  <!-- Arched portcullis gate -->
+  <path d="M27.5 54 V43.5 A4.5 4.5 0 0 1 36.5 43.5 V54 Z" fill="#14223b"/>
+  <rect x="30.5" y="31" width="3" height="5" rx="1.5" fill="#fbbf24"/>
+  <!-- Ground ridge -->
+  <path d="M6 54 Q32 50 58 54 L58 58 Q32 62 6 58 Z" fill="#0f1a2e" opacity="0.7"/>
 </svg>
