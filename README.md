@@ -1,27 +1,26 @@
-<img src="assets/icon.svg" width="64" height="64" alt="Castle of the Winds">
+# The Last Beacon
 
-# Castle of the Winds (Revamp)
+[Play in your browser](https://kaosjammo.github.io/castle-of-the-winds/) · [Design reference](docs/GAME_DESIGN_SEED.md)
 
-A modernized remake of Rick Saada's 1993 Norse-mythology roguelike RPG **Castle of the Winds** (*Part I: A Question of Vengeance* and *Part II: Lifthransir's Bane*).
+A turn-based dungeon crawler inspired by the readable grid combat and equipment choices of Rick Saada’s *Castle of the Winds*. This independent game has its own setting, maps and artwork.
 
-## Goal
+A lighthouse has gone dark above a frozen harbour. Recover two embers from the vault and carry them to the beacon before the ships reach the reef.
 
-Preserve the clarity, tactile inventory management, tactical turn-based dungeon crawling, and mythic Norse atmosphere of the original game while revamping the presentation, controls, UI ergonomics, audio, and quality-of-life systems for modern play.
+## First playable build
 
-## Core Pillars
+One handmade vault. Tap a floor tile to walk there or use the arrow keys or WASD. Walk into an enemy to strike. Only your actions advance time. Swap weapons freely, spend a flask to heal or use a gust to hold nearby enemies in place. Progress saves in this browser when local storage is available.
 
-- **Faithful Roguelike Loop:** Turn-based grid exploration, line-of-sight/fog-of-war, procedural dungeon floors anchored by iconic story locations, and lethal tactical combat.
-- **Tactile Paperdoll & Container Inventory:** Drag-and-drop equipment slots, nested bags/packs/chests, weight and bulk management, identification, enchantments, and curses.
-- **Classic Norse Progression:** Four-stat character creation (`STR`, `INT`, `CON`, `DEX`), spell schools and mana management, shrines, town services (sage, healer, temple, bank, shops), and the two-part quest arc.
-- **Revamped UX & Presentation:** Crisp modern tile/sprite art, responsive mouse/keyboard/touch controls, readable combat log & inspection tooltips, atmospheric soundscape, and optional modern save/difficulty modes alongside classic ironman.
+## Where to take it
 
-## Project Structure
+- Start in a harbour where each rescued ship brings back a new service, such as a smith who repairs storm-damaged gear or a sage who identifies relics.
+- Introduce a paper doll and a belt with two quick slots. Let players try one expedition with these before adding bags, bulk and cursed items.
+- Build three seeded floors around wind vents. A gust that keeps a wraith away can also blow an ember across a grate. Preview the affected squares before casting.
+- Add an optional ironman mode and exportable saves after the core expedition feels good.
 
-- `assets/icon.svg` — Project emblem.
-- `docs/GAME_DESIGN_SEED.md` — Reference breakdown of original *Castle of the Winds* systems and revamp opportunities to guide architecture and prototyping.
+## Development
 
-## Open Decisions Before First Prototype
+Run `python3 -m http.server 8000 --directory play` and open http://localhost:8000/. No build or account required. Run `node --test` to check the game rules. GitHub Pages serves the static files via GitHub Actions.
 
-1. **Target Platform & Stack** (e.g., standalone browser app in HTML/JS/TS + Canvas, or desktop/native engine).
-2. **Art Direction** (crisp modern pixel art, illustrated dark-Norse tiles, or clean high-res remaster of the classic icon aesthetic).
-3. **Initial Milestone Scope** (e.g., vertical slice of the burned farmstead + hamlet + first dungeon levels vs. full Part I engine foundation).
+## Licence
+
+[MIT](LICENSE) covers this project’s original work. The historical design notes describe the inspiration. No original Castle of the Winds game files are distributed.
