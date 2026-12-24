@@ -1,4 +1,5 @@
-import { maps, monsters, items, width } from './game.mjs'
+import { width, chapter } from './world.mjs'
+import { monsters, item } from './game.mjs'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),
@@ -29,7 +30,7 @@ function glow(ctx, i, r, colour) {
 }
 export function draw(ctx, s) {
   cancelAnimationFrame(animation)
-  const map = maps[s.depth],
+  const map = s.map,
     lights = []
   ctx.save()
   ctx.imageSmoothingQuality = 'high'
@@ -39,6 +40,22 @@ export function draw(ctx, s) {
       u = ((i * 7) % 4) * 156,
       v = (((i * 13) % 7) % 4) * 156
     if (map[i] === '#') {
+      if (
+        ![
+          -width,
+          width,
+          1,
+          -1,
+          -width - 1,
+          -width + 1,
+          width - 1,
+          width + 1,
+        ].some((d) => map[i + d] && map[i + d] !== '#')
+      ) {
+        ctx.fillStyle = '#050608'
+        ctx.fillRect(a, b, 80, 80)
+        continue
+      }
       const face = map[i + width] && map[i + width] !== '#'
       ctx.drawImage(stone, 630 + u, 630 + v, 153, 153, a, b, 80, 80)
       ctx.fillStyle = '#030406ca'
@@ -74,8 +91,8 @@ export function draw(ctx, s) {
         80,
       )
       for (const [d, dx, dy] of [
-        [-17, 0, 1],
-        [17, 0, -1],
+        [-width, 0, 1],
+        [width, 0, -1],
         [1, -1, 0],
         [-1, 1, 0],
       ]) {
@@ -94,8 +111,8 @@ export function draw(ctx, s) {
       if (i % 13 === 5 && map[i] === '.') sprite(ctx, 11, a + 7, b + 24, 46)
     }
   }
-  ctx.fillStyle = '#0609126b'
-  ctx.fillRect(0, 0, 1360, 880)
+  ctx.fillStyle = ['#0609126b', '#0a365c72', '#5c160f62'][chapter(s)]
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   ctx.globalCompositeOperation = 'screen'
   for (const i of lights) glow(ctx, i, 205, '#ff871cb0')
   glow(ctx, s.pos, 252, '#e3ae623f')
@@ -110,28 +127,52 @@ export function draw(ctx, s) {
     sprite(ctx, id, x(i) + 40 - w / 2, y(i) + 76 - w, w, w, image)
     ctx.restore()
   }
-  piece(map.indexOf('>'), 9, 1)
+  for (const i of s.traps) {
+    ctx.fillStyle = '#c26947'
+    for (let k = 0; k < 3; k++) {
+      ctx.beginPath()
+      ctx.moveTo(x(i) + 13 + k * 18, y(i) + 55)
+      ctx.lineTo(x(i) + 22 + k * 18, y(i) + 23)
+      ctx.lineTo(x(i) + 29 + k * 18, y(i) + 55)
+      ctx.fill()
+    }
+  }
+  const exit = map.indexOf('>')
+  if (!s.remaining) glow(ctx, exit, 110, '#ffd767a8')
+  piece(exit, s.depth === 11 ? 8 : 9, 1)
   for (const [key, name] of Object.entries(s.loot)) {
     const i = Number(key)
-    if (name === 'Ember') {
+    if (name === 'Survivor') {
+      glow(ctx, i, 100, '#38adffb0')
+      ctx.save()
+      ctx.filter = 'hue-rotate(180deg)'
+      piece(i, 8, 0.9)
+      ctx.restore()
+    } else if (name === 'Ember') {
       glow(ctx, i, 84, '#fc8f2288')
       piece(i, 10, 0.7)
     } else if (map[i] === 'C') piece(i, 7, 0.83)
     else
       piece(
         i,
-        items[name]?.[3] ?? (name === 'Mana tonic' ? 13 : 14),
+        item(s, name)?.[3] ?? (name === 'Mana tonic' ? 13 : 14),
         0.55,
         gear,
       )
   }
   for (const f of s.foes) {
-    const [, id, hp] = monsters[f.type]
-    piece(f.pos, id, id === 1 ? 0.76 : id === 6 ? 1.18 : 0.98)
+    const [, id] = monsters[f.type]
+    if (f.mark) {
+      glow(ctx, f.pos, 94, '#fb922277')
+      ctx.strokeStyle = '#ffca54'
+      ctx.lineWidth = 4
+      ctx.strokeRect(x(f.pos) + 2, y(f.pos) + 2, 76, 76)
+    }
+    piece(f.pos, id, f.mark ? 1.12 : id === 1 ? 0.76 : id === 6 ? 1.18 : 0.98)
     ctx.fillStyle = '#100907'
     ctx.fillRect(x(f.pos) + 10, y(f.pos) + 72, 60, 8)
     ctx.fillStyle = f.ice ? '#88eaff' : '#df5543'
-    ctx.fillRect(x(f.pos) + 12, y(f.pos) + 74, (56 * f.hp) / hp, 4)
+    ctx.fillRect(x(f.pos) + 12, y(f.pos) + 74, (56 * f.hp) / f.max, 4)
   }
   ctx.strokeStyle = s.ward ? '#a7deff' : '#f6d17b'
   ctx.lineWidth = 2
@@ -147,6 +188,12 @@ export function impact(ctx, s, spell, points) {
     Hoarfrost: '#77ceff',
     Mend: '#5bffaf',
     Ward: '#b99aff',
+    'Chain lightning': '#abacff',
+    Leech: '#c73461',
+    Purify: '#ffdb9c',
+    'Stone skin': '#c6b687',
+    Sunburst: '#ffc735',
+    'Second wind': '#7ce6c9',
   }[spell]
   const start = performance.now(),
     turn = s.turn

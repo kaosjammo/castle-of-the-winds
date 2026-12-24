@@ -6,16 +6,31 @@ import {
   spells,
   stats,
   targets,
-  maps,
-  floors,
+  item,
+  label,
+  stock,
+  price,
+  bound,
+  roles,
   monsters,
   path,
 } from './game.mjs'
+import {
+  width,
+  height,
+  chapter,
+  floors,
+  towns,
+  lore,
+  objective,
+  missing,
+  rumours,
+} from './world.mjs'
 import { draw, ready, sprite, impact } from './render.js'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d')
-const key = 'last-beacon-v2'
+const key = 'last-beacon-v3'
 let s = fresh(),
   timer
 try {
@@ -23,7 +38,14 @@ try {
 } catch {}
 const button = (a, label, help = '', disabled = false) =>
   `<button data-action="${a}" title="${help}" ${disabled ? 'disabled' : ''}>${label}</button>`
-const bonus = (name) => '+' + items[name][2] + ' ' + items[name][1]
+const bonus = (name) =>
+  s.relics[name]?.known === false
+    ? 'May bind on wear'
+    : '+' +
+      item(s, name)[2] +
+      ' ' +
+      item(s, name)[1] +
+      (s.relics[name]?.cursed ? ' · −2 armour' : '')
 function bar(title, value, max, colour) {
   return `<div class="bar"><i style="--colour:${colour};width:${(100 * value) / max}%"></i><span>${title} &nbsp; ${value} / ${max}</span></div>`
 }
@@ -31,6 +53,7 @@ function hint() {
   return (
     s.end ||
     [
+      s.stone ? 'Stone skin ' + s.stone : '',
       s.poison ? 'Poison ' + s.poison : '',
       s.ward ? 'Ward ' + s.ward : '',
       'Walk into enemies to attack. Step onto loot to collect it.',
@@ -40,26 +63,56 @@ function hint() {
   )
 }
 function icon(name) {
-  const id = items[name][3]
+  if (s.relics[name]?.known === false) return '<i class="sealed">?</i>'
+  const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
+let closeView = false
+function centre() {
+  const view = $('viewport')
+  view.classList.toggle('zoomed', closeView)
+  $('zoom').textContent = closeView ? 'Full' : 'Zoom'
+  if (closeView) {
+    view.scrollLeft =
+      (((s.pos % width) + 0.5) * map.clientWidth) / width - view.clientWidth / 2
+    view.scrollTop =
+      ((Math.floor(s.pos / width) + 0.5) * map.clientHeight) / height -
+      view.clientHeight / 2
+  }
+}
+$('zoom').onclick = () => {
+  closeView = !closeView
+  centre()
+}
+window.addEventListener('resize', centre)
 function render() {
   const v = stats(s)
-  draw(ctx, s)
-  $('location').textContent =
-    ['I', 'II', 'III'][s.depth] + ' · ' + floors[s.depth]
-  $('goal').textContent =
-    s.depth === 2
-      ? s.foes.some((f) => f.type === 'k')
-        ? 'Slay the king'
-        : 'Reach the beacon'
-      : s.embers > s.depth
-        ? 'Find the stairs'
-        : 'Find the ember'
+  $('expedition').hidden = s.town || !!s.end
+  $('hub').hidden = !s.town && !s.end
+  if (s.town || s.end) hub()
+  else {
+    draw(ctx, s)
+    centre()
+  }
+  $('location').textContent = s.town
+    ? ['The lost crew', 'False stars', 'The last crossing'][chapter(s)]
+    : s.depth + 1 + ' / 12 · ' + floors[s.depth]
+  $('goal').textContent = s.town
+    ? 'Chapter ' + (chapter(s) + 1) + ' of 3'
+    : objective(s)
+  $('wallet').innerHTML =
+    '<b>' +
+    s.gold +
+    ' gold</b> · ' +
+    s.kills +
+    ' slain · ' +
+    s.known.length +
+    ' spells ' +
+    (!s.town && !s.end ? button('Town', 'Visit town') : '')
   $('turn').textContent = 'Turn ' + s.turn
   $('inspect').textContent = hint()
   $('hero').innerHTML =
-    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>Warden · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
+    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.role} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
   sprite($('portrait').getContext('2d'), 0, 0, 0, 156, 184)
   $('stats').innerHTML =
     (s.points
@@ -76,8 +129,8 @@ function render() {
     .map(([slot, name]) =>
       button(
         slot,
-        `${name ? icon(name) : ''}<small>${slot}</small><b>${name || 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
-        name ? 'Remove ' + name : '',
+        `${name ? icon(name) : ''}<small>${slot}</small><b>${name ? label(s, name) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
+        name ? 'Remove ' + label(s, name) : '',
         !name,
       ),
     )
@@ -88,22 +141,30 @@ function render() {
         button(
           name,
           icon(name) +
-            name +
+            label(s, name) +
             '<small>' +
-            items[name][0] +
+            item(s, name)[0] +
             ' · ' +
             bonus(name) +
             '</small>',
-          'Equip ' + name,
+          s.relics[name]?.known === false
+            ? 'Equip at risk of a binding curse'
+            : 'Equip ' + label(s, name),
         ),
       )
       .join('') || '<small>Empty</small>'
   $('actions').innerHTML =
     spells
+      .filter(([name]) => s.known.includes(name))
       .map(([name, cost, help], i) =>
         button(
           name,
-          name + '<small>' + (i + 1) + ' · ' + cost + ' MP</small>',
+          name +
+            '<small>' +
+            ((s.known.indexOf(name) + 1) % 10) +
+            ' · ' +
+            cost +
+            ' MP</small>',
           help,
           s.mp < cost,
         ),
@@ -140,16 +201,25 @@ function render() {
 function play(a) {
   clearTimeout(timer)
   const turn = s.turn
-  const points =
-    a === 'Fire bolt'
-      ? targets(s)
-          .slice(0, 1)
-          .map((f) => f.pos)
-      : a === 'Hoarfrost'
-        ? targets(s, 3).map((f) => f.pos)
-        : [s.pos]
+  const points = ['Fire bolt', 'Leech', 'Chain lightning', 'Sunburst'].includes(
+    a,
+  )
+    ? targets(s)
+        .slice(0, a === 'Chain lightning' ? 3 : a === 'Sunburst' ? Infinity : 1)
+        .map((f) => f.pos)
+    : a === 'Hoarfrost'
+      ? targets(s, 3).map((f) => f.pos)
+      : [s.pos]
+  const wasTown = s.town
+  const depth = s.depth
   act(s, a)
+  if (s.depth !== depth) {
+    tab = 'Inn'
+    checkpoint()
+  }
+  if (a === 'Depart' && s.turn === 0) checkpoint()
   render()
+  if (wasTown !== s.town || s.end) window.scrollTo(0, 0)
   if (
     s.turn !== turn &&
     spells.some(([name]) => a === name) &&
@@ -164,7 +234,8 @@ function walk(goal) {
   const next = path(s, s.pos, goal)[0]
   if (next === undefined) return
   const danger = () => s.foes.some((f) => path(s, f.pos, s.pos).length <= 5)
-  const stop = danger() || s.loot[next] || maps[s.depth][next] === '>'
+  const stop =
+    danger() || s.traps.includes(next) || s.loot[next] || s.map[next] === '>'
   play(next - s.pos)
   if (!stop && !danger() && s.pos !== goal)
     timer = setTimeout(() => walk(goal), 150)
@@ -172,8 +243,8 @@ function walk(goal) {
 function cell(e) {
   const r = map.getBoundingClientRect()
   return (
-    Math.floor(((e.clientX - r.left) * 17) / r.width) +
-    17 * Math.floor(((e.clientY - r.top) * 11) / r.height)
+    Math.floor(((e.clientX - r.left) * width) / r.width) +
+    width * Math.floor(((e.clientY - r.top) * height) / r.height)
   )
 }
 map.onclick = (e) => walk(cell(e))
@@ -184,10 +255,29 @@ map.onpointermove = (e) => {
     s.end ||
     (f
       ? monsters[f.type][0] + ' · ' + f.hp + ' HP · ' + monsters[f.type][4]
-      : s.loot[i] || (maps[s.depth][i] === '>' ? 'Stairs' : hint()))
+      : label(s, s.loot[i]) ||
+        (s.traps.includes(i)
+          ? 'Spike trap'
+          : s.map[i] === '>'
+            ? 'Stairs'
+            : hint()))
 }
 map.onpointerleave = () => ($('inspect').textContent = hint())
 document.addEventListener('click', (e) => {
+  if (e.target.dataset.tab) {
+    tab = e.target.dataset.tab
+    hub()
+    return
+  }
+  if (e.target.id === 'retry') {
+    s = JSON.parse(localStorage.getItem(key + '-checkpoint'))
+    render()
+    return
+  }
+  if (e.target.id === 'again') {
+    newGame()
+    return
+  }
   if (e.target.dataset.step) return play(Number(e.target.dataset.step))
   const b = e.target.closest('[data-action]')
   if (!b) return
@@ -208,28 +298,270 @@ $('help').onclick = () => {
 $('reset').onclick = () => {
   clearTimeout(timer)
   if (s.end || confirm('Discard this expedition and start again?')) {
-    s = fresh()
-    render()
+    newGame()
   }
 }
 const keys = {
-  w: -17,
+  w: -width,
   a: -1,
-  s: 17,
+  s: width,
   d: 1,
-  arrowup: -17,
+  arrowup: -width,
   arrowleft: -1,
-  arrowdown: 17,
+  arrowdown: width,
   arrowright: 1,
   ' ': 'Wait',
 }
 document.addEventListener('keydown', (e) => {
-  if (dialog.open || e.altKey || e.ctrlKey || e.metaKey) return
-  const a = keys[e.key.toLowerCase()] ?? spells[Number(e.key) - 1]?.[0]
+  if (
+    s.town ||
+    s.end ||
+    $('book').open ||
+    dialog.open ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return
+  const a =
+    keys[e.key.toLowerCase()] ??
+    (/^[0-9]$/.test(e.key) ? s.known[(Number(e.key) + 9) % 10] : undefined)
   if (a !== undefined) {
     e.preventDefault()
     play(a)
   }
 })
-await ready
-render()
+$('journal').onclick = () => {
+  clearTimeout(timer)
+  $('pages').innerHTML =
+    '<h2>' +
+    floors[s.depth] +
+    '</h2><p>' +
+    objective(s) +
+    '. ' +
+    rumours[s.depth] +
+    '</p><h3>Rescues</h3>' +
+    missing
+      .map(
+        (name, i) =>
+          '<small>' +
+          name +
+          ' · ' +
+          (s.rescues.includes(i)
+            ? 'Safe'
+            : s.depth > 4 * i + 1
+              ? 'Lost'
+              : floors[4 * i + 1]) +
+          '</small>',
+      )
+      .join('') +
+    '<h3>Spellbook</h3>' +
+    spells
+      .map(
+        ([name, cost, help], i) =>
+          '<p>' +
+          name +
+          ' · ' +
+          cost +
+          ' MP<small>' +
+          help +
+          ' ' +
+          (s.known.includes(name)
+            ? 'Key ' + ((s.known.indexOf(name) + 1) % 10)
+            : 'Available from ' + towns[Math.floor((i - 4) / 2)] + '.') +
+          '</small></p>',
+      )
+      .join('') +
+    '<small>Campaign seed ' +
+    s.world +
+    '</small>'
+  $('book').showModal()
+}
+let tab = 'Inn'
+function checkpoint() {
+  try {
+    localStorage.setItem(key + '-checkpoint', JSON.stringify(s))
+  } catch {}
+}
+function newGame() {
+  tab = 'Inn'
+  s = fresh()
+  checkpoint()
+  render()
+}
+function hub() {
+  const region = chapter(s)
+  const art =
+    '<div class="vista" style="background-position:center ' +
+    region * 50 +
+    '%"><h2>' +
+    towns[region] +
+    '</h2></div>'
+  if (s.end) {
+    let retry = false
+    try {
+      retry =
+        !s.hp &&
+        JSON.parse(localStorage.getItem(key + '-checkpoint'))?.world === s.world
+    } catch {}
+    $('hub').innerHTML =
+      art +
+      '<article><h2>' +
+      objective(s) +
+      '</h2><p>' +
+      (s.hp
+        ? 'At dawn the last ship clears the reef. The families on the quay light a thousand candles, and for the first time in years the drowned are still.'
+        : 'The tide takes another warden.') +
+      '</p><p>Level ' +
+      s.level +
+      ' · ' +
+      s.kills +
+      ' slain · ' +
+      s.rescues.length +
+      ' of 3 rescued · ' +
+      s.turn +
+      ' turns · Seed ' +
+      s.world +
+      '</p>' +
+      (retry ? '<button id="retry">Retry floor</button> ' : '') +
+      '<button id="again">New campaign</button></article>'
+    return
+  }
+  const choose = !s.started
+    ? '<div class="roles">' +
+      Object.entries(roles)
+        .map(
+          ([name, help]) =>
+            '<button data-action="' +
+            name +
+            '" aria-pressed="' +
+            (s.role === name) +
+            '">' +
+            name +
+            '<small>' +
+            help +
+            '</small></button>',
+        )
+        .join('') +
+      '</div>'
+    : ''
+  const tabs = ['Inn', 'Merchant', 'Sell', 'Sage', 'Shrine']
+  const offers = Object.entries(stock(s))
+  const buy = ([id, cost]) => {
+    const spell = spells.find(([name]) => name === id)
+    return button(
+      'Buy:' + id,
+      (items[id] ? icon(id) : '') +
+        id +
+        ' · ' +
+        cost +
+        'g<small>' +
+        (spell
+          ? spell[1] + ' MP · ' + spell[2]
+          : items[id]
+            ? item(s, id)[0] + ' · ' + bonus(id)
+            : id === 'Healing flask'
+              ? '+18 HP'
+              : '+12 MP') +
+        '</small>',
+      'Buy ' + id,
+      s.gold < cost,
+    )
+  }
+  let content = ''
+  if (tab === 'Inn')
+    content =
+      button(
+        'Rest',
+        s.rested ? 'Rest · 8g' : 'Rest · Free',
+        'Restore health and mana',
+        s.rested && s.gold < 8,
+      ) +
+      button(
+        'Bounty',
+        s.bounty < 0
+          ? 'Bounty paid'
+          : 'Bounty · ' + Math.min(8, s.bounty) + '/8 slain · 35g',
+        'Slay eight monsters in this region',
+        s.bounty < 8,
+      )
+  if (tab === 'Merchant')
+    content = offers
+      .filter(([id]) => !spells.some(([n]) => n === id))
+      .map(buy)
+      .join('')
+  if (tab === 'Sell')
+    content =
+      s.pack
+        .map((id) =>
+          button(
+            'Sell:' + id,
+            icon(id) + 'Sell ' + label(s, id) + ' · ' + price(s, id) + 'g',
+          ),
+        )
+        .join('') || 'Your pack is empty.'
+  if (tab === 'Sage')
+    content =
+      s.pack
+        .filter((id) => s.relics[id]?.known === false)
+        .map((id) =>
+          button(
+            'Identify:' + id,
+            'Identify ' + label(s, id) + ' · 4g',
+            'Reveal item and curse',
+            s.gold < 4,
+          ),
+        )
+        .join('') +
+        offers
+          .filter(([id]) => spells.some(([n]) => n === id))
+          .map(buy)
+          .join('') ||
+      'All available spells learnt. Bring sealed items here for identification.'
+  if (tab === 'Shrine')
+    content =
+      button(
+        'Shrine',
+        'Lift curses · 12g',
+        'Cleanse all known curses',
+        !bound(s).length || s.gold < 12,
+      ) +
+      '<p>' +
+      bound(s).length +
+      ' known curses. Cursed gear binds to its slot and costs two armour.</p>'
+  $('hub').innerHTML =
+    art +
+    '<article><p>' +
+    (s.depth % 4 === 0 ? lore[region] : rumours[s.depth]) +
+    '</p>' +
+    choose +
+    '<div class="flex"><b>' +
+    s.gold +
+    ' gold</b>' +
+    button('Depart', 'Enter ' + floors[s.depth] + ' →') +
+    '</div><nav>' +
+    tabs
+      .map(
+        (t) =>
+          '<button data-tab="' +
+          t +
+          '" aria-pressed="' +
+          (tab === t) +
+          '">' +
+          t +
+          '</button>',
+      )
+      .join('') +
+    '</nav><div class="offers">' +
+    content +
+    '</div></article>'
+}
+try {
+  await ready
+  render()
+} catch (error) {
+  $('hub').hidden = false
+  $('hub').textContent =
+    'The campaign could not load. Refresh to retry, or choose New game to reset your save.'
+  console.error(error)
+}

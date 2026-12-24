@@ -7,7 +7,8 @@
   <main>
     <header>
       <h1>The Last Beacon</h1>
-      <button id="help">How to play</button><button id="reset">New game</button>
+      <button id="journal">Journal</button><button id="help">Help</button
+      ><button id="reset">New game</button>
     </header>
     <div class="layout">
       <section>
@@ -15,25 +16,32 @@
           <h2 id="location"></h2>
           <span id="goal"></span><span id="turn"></span>
         </div>
-        <canvas
-          id="map"
-          width="1360"
-          height="880"
-          tabindex="0"
-          aria-label="Dungeon. Move with arrows or WASD. Walk into enemies to attack."
-        ></canvas>
-        <div id="inspect">Entering the vault…</div>
-        <div id="directions">
-          <button aria-label="West" data-step="-1">←</button
-          ><button aria-label="North" data-step="-17">↑</button
-          ><button aria-label="South" data-step="17">↓</button
-          ><button aria-label="East" data-step="1">→</button>
+        <div id="hub"><p>Loading campaign…</p></div>
+        <div id="expedition" hidden>
+          <div id="viewport">
+            <canvas
+              id="map"
+              width="1840"
+              height="1200"
+              tabindex="0"
+              aria-label="Dungeon. Move with arrows or WASD. Walk into enemies to attack."
+            ></canvas>
+          </div>
+          <div id="inspect">Entering the vault…</div>
+          <div id="directions">
+            <button id="zoom">Zoom</button>
+            <button aria-label="West" data-step="-1">←</button
+            ><button aria-label="North" data-step="-23">↑</button
+            ><button aria-label="South" data-step="23">↓</button
+            ><button aria-label="East" data-step="1">→</button>
+          </div>
+          <div id="actions"></div>
         </div>
-        <div id="actions"></div>
         <div id="log" role="status"></div>
       </section>
       <aside>
         <div id="hero"></div>
+        <div id="wallet"></div>
         <div id="stats"></div>
         <h3>Equipment</h3>
         <div id="gear"></div>
@@ -50,19 +58,26 @@
     <form method="dialog">
       <h2>Into the keep</h2>
       <p>
-        Recover one amber ember on each of the first two floors. Stairs lead
-        down permanently. Kill the Drowned King on the third floor and reach the
-        beacon.
+        Cross twelve floors from Greyhaven to the Drowned Keep. Follow the
+        objective above the map. Gold borders mark hunted enemies, red spikes
+        are traps and stairs lead down permanently. Reach the final torch after
+        killing the king.
+      </p>
+      <p>
+        Visit town when enemies are more than three steps away. The inn offers
+        one free rest per floor. Buy spells from the sage. Identify sealed gear
+        before wearing it or risk a curse that locks the slot and costs two
+        armour. The shrine and Purify lift known curses.
       </p>
       <p>
         Move with arrows, WASD or a tap. Walk into enemies to attack. Travel
         slows to one step near enemies. Step onto treasure to collect it.
       </p>
       <p>
-        Use 1–4 to cast. Fire bolt targets the nearest visible foe within five
-        steps. Hoarfrost hits all visible foes within three steps and freezes
-        them. Mend heals and cures venom. Ward reduces damage for five turns.
-        Space waits and restores one mana.
+        Use 1–9 and 0 to cast learned spells. Fire bolt targets the nearest
+        visible foe within five steps. Hoarfrost hits all visible foes within
+        three steps and freezes them. Mend heals and cures venom. Ward reduces
+        damage for five turns. Space waits and restores one mana.
       </p>
       <p>
         Spend points with +. Strength improves attacks, intelligence raises mana
@@ -71,6 +86,12 @@
         it. Gear changes are free.
       </p>
       <button>Return to the vault</button>
+    </form>
+  </dialog>
+  <dialog id="book">
+    <form method="dialog">
+      <div id="pages"></div>
+      <button>Close journal</button>
     </form>
   </dialog>
   <script type="module" src="ui.js"></script>
