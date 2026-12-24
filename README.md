@@ -1,26 +1,23 @@
 # The Last Beacon
 
-[Play in your browser](https://kaosjammo.github.io/castle-of-the-winds/) · [Design reference](docs/GAME_DESIGN_SEED.md)
+[Play in your browser](https://kaosjammo.github.io/castle-of-the-winds/) · [Historical design reference](docs/GAME_DESIGN_SEED.md)
 
-A turn-based dungeon crawler inspired by the readable grid combat and equipment choices of Rick Saada’s *Castle of the Winds*. This independent game has its own setting, maps and artwork.
+An independent turn-based dungeon crawler inspired by the overhead combat and equipment management of Rick Saada’s *Castle of the Winds*. The lighthouse has gone dark. Retrieve two embers and fight through the Drowned Keep to relight it.
 
-A lighthouse has gone dark above a frozen harbour. Recover two embers from the vault and carry them to the beacon before the ships reach the reef.
+## Playing
 
-## First playable build
+- Tap a tile, use WASD or press the arrow keys. Walk into a foe to strike. Near enemies each tap moves a single step. Space waits and restores one mana.
+- Step onto chests and fallen loot. Select an item in the backpack to wear it, or select a worn item to put it away. There are eight equipment slots.
+- Spend two starting points and two per level. Strength raises attack, intelligence improves spells and mana, constitution increases health and dexterity improves critical hits.
+- Press 1 for Fire bolt, 2 for Hoarfrost, 3 for Mend or 4 for Ward. Hover over an enemy to inspect its ability.
+- Collect an ember before descending each of the first two staircases. Stairs are one-way. Defeat the Drowned King and reach the beacon on the third floor.
 
-One handmade vault. Tap a floor tile to walk there or use the arrow keys or WASD. Walk into an enemy to strike. Only your actions advance time. Swap weapons freely, spend a flask to heal or use a gust to hold nearby enemies in place. Progress saves in this browser when local storage is available.
-
-## Where to take it
-
-- Start in a harbour where each rescued ship brings back a new service, such as a smith who repairs storm-damaged gear or a sage who identifies relics.
-- Introduce a paper doll and a belt with two quick slots. Let players try one expedition with these before adding bags, bulk and cursed items.
-- Build three seeded floors around wind vents. A gust that keeps a wraith away can also blow an ember across a grate. Preview the affected squares before casting.
-- Add an optional ironman mode and exportable saves after the core expedition feels good.
+The three floors are hand-built. A single expedition saves in this browser when local storage is available. This version uses a separate save from the first prototype.
 
 ## Development
 
-Run `python3 -m http.server 8000 --directory play` and open http://localhost:8000/. No build or account required. Run `node --test` to check the game rules. GitHub Pages serves the static files via GitHub Actions.
+Run `python3 -m http.server 8000 --directory play` and open http://localhost:8000/. No build or account required. Run `node --test` to check the rules and a complete expedition. GitHub Actions publishes the static files to GitHub Pages.
 
-## Licence
+## Licence and artwork
 
-[MIT](LICENSE) covers this project’s original work. The historical design notes describe the inspiration. No original Castle of the Winds game files are distributed.
+[MIT](LICENSE) covers the project's original work. The sprite, equipment and stone texture sheets were generated for this project with OpenAI image generation. No original Castle of the Winds game files are distributed.
