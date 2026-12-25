@@ -1,6 +1,12 @@
 import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
 import { item, label, spells, monsters, fresh } from './game.mjs?v=5.4'
-import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs?v=5.4'
+import {
+  magic,
+  perks,
+  talents,
+  backgrounds,
+  schoolNames,
+} from './codex.mjs?v=5.4'
 import { mass, capacity } from './adventure.mjs?v=5.4'
 const $ = (id) => document.getElementById(id)
 const tabs = [
@@ -526,7 +532,7 @@ export function panels(get, play, render, pause, restart) {
       )
       .join('')
   }
-  function show() {
+  function show(previous) {
     const s = get()
     $('sections').innerHTML = tabs
       .map(
@@ -541,7 +547,9 @@ export function panels(get, play, render, pause, restart) {
       )
       .join('')
     $('detail').innerHTML =
-      '<p id="feedback"></p>' +
+      '<h2>' +
+      section +
+      '</h2><p id="feedback"></p>' +
       [
         character,
         bags,
@@ -552,7 +560,8 @@ export function panels(get, play, render, pause, restart) {
         bestiary,
         challenges,
       ][tabs.indexOf(section)](s)
-    $('feedback').textContent = s.log[0] || ''
+    $('feedback').textContent =
+      previous !== undefined && previous !== s.log[0] ? s.log[0] : ''
     if (section === 'Bags') {
       for (const row of $('detail').querySelectorAll('[data-id]')) {
         if (!s.pack.includes(row.dataset.id)) continue
@@ -592,6 +601,7 @@ export function panels(get, play, render, pause, restart) {
     if (!b) return
     if (b.dataset.section) {
       section = b.dataset.section
+      dlg.scrollTop = 0
       fishing = 0
       show()
       return
@@ -614,6 +624,7 @@ export function panels(get, play, render, pause, restart) {
     let a = b.dataset.do
     if (!a) return
     const s = get()
+    const previous = s.log[0] ?? ''
     const [action] = a.split(':')
     if (action === 'MapCopy') {
       $('layout').select()
@@ -679,6 +690,6 @@ export function panels(get, play, render, pause, restart) {
         dlg.close()
     }
     render()
-    show()
+    show(previous)
   }
 }

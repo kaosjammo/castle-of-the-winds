@@ -1,6 +1,6 @@
 import { people, calendar, seasons } from './story.mjs?v=5.4'
-import { backup, decode, code } from './saves.mjs?v=5.4'
-import { saveLocation } from './saves.mjs?v=5.4'
+import { backup, decode, code } from './saves.mjs?v=6'
+import { saveLocation } from './saves.mjs?v=6'
 export function saves(current, replace, pause) {
   const $ = (id) => document.getElementById(id),
     dlg = $('saves'),
@@ -55,7 +55,9 @@ export function saves(current, replace, pause) {
     status.textContent = 'Backup download requested.'
   }
   async function copy(data) {
+    $('transfer').open = true
     area.value = await code(data)
+    area.focus()
     area.select()
     try {
       await navigator.clipboard.writeText(area.value)
@@ -80,16 +82,21 @@ export function saves(current, replace, pause) {
   }
   function list() {
     $('slots').replaceChildren()
-    for (const entry of read()) {
+    const entries = read()
+    if (!entries.length)
+      $('slots').textContent =
+        'Your named saves and decision snapshots will appear here.'
+    for (const entry of entries) {
       const row = document.createElement('div'),
         description = document.createElement('small')
       description.textContent =
-        entry.name +
-        ' · ' +
         summary(entry.data.state) +
         ' · ' +
         new Date(entry.when).toLocaleString('en-AU')
+      const title = document.createElement('strong')
+      title.textContent = entry.name
       row.append(
+        title,
         description,
         control('Load', async () => restore(await backup(entry.data))),
         control('Download', () => download(entry.data)),
@@ -107,7 +114,8 @@ export function saves(current, replace, pause) {
   $('manage').onclick = task(() => {
     pause()
     area.value = ''
-    status.textContent = summary(current().state)
+    status.textContent =
+      summary(current().state) + ' · Seed ' + current().state.world
     dlg.showModal()
     list()
   })

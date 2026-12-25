@@ -1057,3 +1057,580 @@ textarea {
     margin-bottom: 14px;
   }
 }
+/* Shared action hierarchy */
+header button,
+footer button,
+#life:not(.reading) .close,
+.close {
+  background: none;
+  box-shadow: none;
+  border-color: transparent;
+  color: #ded2b8;
+}
+header button {
+  font-size: 17px;
+  border-bottom-color: #504534;
+}
+header #coast.pending,
+#life [data-life='talk']:enabled,
+#life [data-life='deliver']:enabled,
+#snapshot,
+#hub button[data-action='Depart'],
+#retry,
+#hub > article > button[data-story] {
+  background: linear-gradient(#f0d19a, #d2a561);
+  border-color: #ffe1a7;
+  color: #241706;
+  font-weight: bold;
+  box-shadow: inset 0 0 0 2px #50391830;
+}
+button:focus-visible,
+summary:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #ffe7aa;
+  outline-offset: 2px;
+}
+#hub .departure {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+  margin: 15px 0 20px;
+}
+#hub .departure button {
+  font-size: 18px;
+  padding: 12px 22px;
+}
+#hub article p {
+  margin-left: 0;
+}
+#hub article nav {
+  margin-top: 8px;
+}
+#hub article nav button,
+#sections button,
+#life nav button {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-bottom: 2px solid #413b30;
+  color: #cdc1ae;
+  padding: 9px 8px;
+}
+#hub nav [aria-pressed='true'],
+#sections [aria-pressed='true'],
+#life nav button:disabled,
+.roles button[aria-pressed='true'] {
+  color: #ffdf9f;
+  background: #352b1c;
+  opacity: 1;
+  border-color: #e6b467;
+}
+#hub article nav button:hover,
+#sections button:hover,
+#life nav button:hover {
+  color: #ffdf9f;
+  background-color: #30291f;
+}
+.roles button[aria-pressed='true']:before {
+  content: '✓ ';
+  color: #f4ca7e;
+}
+#hub .roles button {
+  font-size: 17px;
+  padding: 10px;
+}
+#hub .roles small {
+  margin-top: 4px;
+}
+#hub .offers {
+  padding: 4px;
+}
+#returnTown {
+  margin-left: auto;
+}
+#goal {
+  color: #f4d192;
+}
+#stats .wide:first-child {
+  background: #30281b;
+  padding: 6px 9px;
+}
+#stats button {
+  background: #44351f;
+  border-color: #a38451;
+}
+#gear button:disabled {
+  border: 1px dashed #685b42;
+  background: none;
+}
+#gear button:enabled:hover,
+#pack button:hover {
+  border-color: var(--gold);
+}
+#actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px;
+}
+.castbar,
+.utility {
+  display: grid;
+  flex: 1 1 335px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.castbar:empty {
+  display: none;
+}
+#actions .castbar button {
+  background: #182532;
+  border-color: #475d72;
+}
+#actions .castbar button:enabled:hover {
+  background: #23435f;
+}
+#actions .castbar small {
+  color: #b0d4f1;
+}
+#actions kbd {
+  font: 11px system-ui;
+  border: 1px solid #6384a3;
+  padding: 0 3px;
+  border-radius: 2px;
+}
+#actions .utility small {
+  color: #dac49f;
+}
+#actions small {
+  margin-top: 3px;
+}
+#log:empty {
+  display: none;
+}
+#log {
+  height: auto;
+  max-height: 88px;
+}
+#helpBook {
+  width: 620px;
+  max-width: 94vw;
+  padding: 22px;
+  line-height: 1.55;
+}
+#helpBook h3 {
+  margin-top: 1.3em;
+}
+#helpBook p {
+  margin: 9px 0;
+}
+#saves input#slotName {
+  flex: 1;
+  min-width: 0;
+}
+#transfer {
+  margin: 20px 0;
+  border-block: 1px solid var(--edge);
+  padding: 14px 0;
+}
+summary {
+  color: #e9c384;
+  cursor: pointer;
+}
+#slots strong {
+  color: #efd5a2;
+  font-weight: 400;
+}
+#slots button:first-of-type {
+  background: #44351f;
+  border-color: #b99861;
+}
+#slots button:last-child,
+[data-life='split'],
+[data-life='argue'] {
+  color: #efa59a;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+#slots small {
+  margin: 4px 0;
+}
+#adventure {
+  width: min(920px, 96vw);
+  max-width: 96vw;
+}
+#feedback:empty {
+  display: none;
+}
+#detail {
+  min-width: 0;
+}
+#detail .bagrow {
+  padding: 10px 0;
+}
+#detail
+  button:is(
+    [data-do^='Portrait:'],
+    [data-do^='Background:'],
+    [data-do^='Mode:']
+  ):disabled {
+  opacity: 1;
+  border-color: #eac48b;
+  background: #46371f;
+  color: #ffe6af;
+}
+@media (min-width: 760px) {
+  #adventure[open] {
+    display: grid;
+    grid-template-columns: 158px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 12px 24px;
+  }
+  #adventure > form {
+    grid-area: 1/2;
+    z-index: 1;
+    justify-self: end;
+  }
+  #adventure > h2 {
+    grid-area: 1/1;
+  }
+  #sections {
+    grid-area: 2/1;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    margin: 0;
+    position: sticky;
+    top: 0;
+    background: #161511;
+  }
+  #sections button {
+    flex: none;
+    text-align: left;
+    padding: 12px;
+    font-size: 16px;
+    border-bottom: 0;
+    border-left: 3px solid transparent;
+  }
+  #sections button[aria-pressed='true'] {
+    border-left-color: var(--gold);
+  }
+  #detail {
+    grid-area: 2/2;
+  }
+}
+#life .directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+#life .directory button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 6px;
+}
+#life .directory .person {
+  width: 54px;
+}
+#life .directory span {
+  color: #f9d799;
+  font-size: 17px;
+}
+#life .directory small {
+  font-size: 12px;
+}
+#life .speaker + p {
+  border-left: 2px solid #a47d44;
+  padding-left: 16px;
+  font-style: italic;
+}
+#life .speaker ~ button {
+  min-height: 42px;
+}
+#life .speaker ~ small {
+  margin-bottom: 14px;
+}
+#life .notice {
+  padding: 10px 14px;
+  background: #332915;
+}
+#life button[data-life^='inspect:'],
+#life button[data-life^='visitSite:'],
+#life button[data-life^='deliver:'],
+#life button[data-life^='track:'] {
+  border-color: #d9ae68;
+  color: #ffdf9f;
+}
+@media (max-width: 620px) {
+  header {
+    justify-content: center;
+    gap: 0;
+  }
+  header h1 {
+    text-align: center;
+  }
+  header button {
+    font-size: 14px;
+    min-height: 42px;
+    padding: 6px 3px;
+  }
+  #hub .roles {
+    grid-template-columns: 1fr;
+  }
+  #hub .roles button {
+    text-align: left;
+    font-size: 16px;
+  }
+  #hub .departure {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #hub .departure button {
+    flex: auto;
+    font-size: 16px;
+    padding: 10px;
+  }
+  #hub article nav button,
+  #sections button,
+  #life nav button {
+    min-height: 42px;
+    padding: 6px 5px;
+  }
+  #hub .offers {
+    grid-template-columns: 1fr;
+  }
+  #adventure,
+  #saves {
+    padding: 12px;
+  }
+  #sections,
+  #life:not(.reading) nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2px;
+  }
+  #sections button,
+  #life:not(.reading) nav button {
+    font-size: 13px;
+    margin: 0;
+    padding: 6px 1px;
+  }
+  #directions {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #directions #zoom {
+    font-size: 14px;
+  }
+  #directions button {
+    min-height: 42px;
+  }
+  #goal {
+    order: 4;
+    width: 100%;
+    font-size: 14px;
+  }
+  #actions {
+    padding: 6px;
+    gap: 6px;
+  }
+  #actions button {
+    min-height: 48px;
+  }
+}
+/* Bound field journal */
+#book {
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  background: #261c15;
+  padding: 12px;
+  border: 4px double #a88752;
+}
+#book > h2 {
+  padding: 4px 8px 12px;
+  font-size: 23px;
+}
+#pages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  clear: both;
+  box-shadow: 0 4px 10px #090500a6;
+}
+#pages article {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 38px);
+  overflow-wrap: anywhere;
+  color: #3b2b19;
+  background: linear-gradient(
+    95deg,
+    #bf9c65,
+    #eed8aa 6%,
+    #f1dfba 78%,
+    #c6aa79 97%,
+    #97713e
+  );
+  border: 1px solid #967a50;
+  border-radius: 3px 9px 9px 3px;
+}
+#pages article + article {
+  background: linear-gradient(90deg, #967741, #ead2a3 7%, #f3e0bb 90%, #c6a671);
+  border-radius: 9px 3px 3px 9px;
+}
+#pages :is(h2, h3, em, small) {
+  color: #6b391c;
+}
+#pages h2 {
+  font: normal 30px/1.2 Georgia;
+  margin: 10px 0 22px;
+}
+#pages h3 {
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+#pages h3:after {
+  background: #ae8c53;
+  height: 1px;
+}
+#pages article:first-child p {
+  font:
+    italic 19px/1.55 Georgia,
+    serif;
+  margin: 0 0 14px;
+}
+#pages article:first-child p:first-of-type:first-letter {
+  float: left;
+  font: 41px/1 Georgia;
+  color: #883b23;
+  padding: 4px 5px 0 0;
+}
+#pages em {
+  display: block;
+  text-align: right;
+  font-size: 21px;
+}
+#pages small {
+  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+#pages textarea {
+  background: repeating-linear-gradient(
+    transparent 0 26px,
+    #9e805866 26px 27px
+  );
+  border: 0;
+  border-left: 2px solid #9b674c;
+  color: #233e52;
+  font: italic 17px/27px Georgia;
+  padding: 0 8px;
+  margin: 22px 0 10px;
+}
+#pages textarea::placeholder {
+  color: #705b43;
+}
+#pages textarea:focus {
+  outline: 1px solid #7e572f;
+}
+#leaves {
+  margin: 12px 0 0;
+  gap: 6px;
+}
+@media (max-width: 720px) {
+  #pages {
+    grid-template-columns: 1fr;
+  }
+  #pages article,
+  #pages article + article {
+    background: #efdbb3;
+    border-radius: 0;
+    padding: 17px;
+  }
+  #leaves {
+    position: sticky;
+    bottom: 0;
+    background: #261c15;
+  }
+  #book {
+    padding: 7px;
+  }
+}
+#travelVitals {
+  display: none;
+}
+#pages .sketch {
+  margin: 18px auto 0;
+  width: 72%;
+  color: #744921;
+  opacity: 0.8;
+}
+#pages .sketch svg {
+  display: block;
+  width: 100%;
+}
+#detail .options:has([data-do^='Portrait:']) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#detail [data-do^='Portrait:'] {
+  padding: 4px;
+  min-width: 0;
+}
+#detail .face {
+  width: min(70px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+#detail .options:has([data-do^='Background:']) button {
+  flex: 1 1 130px;
+}
+#heroName {
+  width: min(180px, 42vw);
+  margin-right: 6px;
+}
+#feedback {
+  position: sticky;
+  top: 0;
+  background: #261e14;
+  padding: 8px;
+  z-index: 2;
+}
+@media (max-width: 940px) {
+  #travelVitals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 0 6px 6px;
+  }
+  #travelVitals .bar {
+    margin: 0;
+  }
+}
+@media (max-width: 620px) {
+  #detail [data-do^='Portrait:'] {
+    font-size: 13px;
+  }
+  #pages .sketch {
+    width: 48%;
+    margin-top: 0;
+  }
+  #life .directory {
+    grid-template-columns: 1fr 1fr;
+  }
+  #life .directory button {
+    padding: 4px;
+    gap: 5px;
+  }
+  #life .directory span {
+    font-size: 15px;
+  }
+  #life .directory .person {
+    width: 36px;
+  }
+  #life .directory small {
+    font-size: 11px;
+  }
+}
