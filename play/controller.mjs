@@ -81,6 +81,8 @@ export function controller(state, play, stopWalking) {
   const dialog = () =>
     document.querySelector('.pad-prompt[open]') ||
     document.querySelector('dialog[open]')
+  const drawer = () =>
+    document.querySelector('#sheet.is-open, #topNav.top-nav.is-open')
   const creating = () => document.body.classList.contains('is-creating')
   let browsing = false,
     selected = 0,
@@ -90,6 +92,7 @@ export function controller(state, play, stopWalking) {
     lastRoot
   const menu = () =>
     dialog() ||
+    drawer() ||
     (creating()
       ? byId('creator')
       : state().town || state().end || browsing
@@ -193,8 +196,8 @@ export function controller(state, play, stopWalking) {
                 ['LB RB', 'Cycle'],
                 ['R', 'Scroll'],
                 ...(focus?.matches('select') ? [['← →', 'Change']] : []),
-                ...(dialog() || browsing ? [['B', 'Back']] : []),
-                ...(!dialog() && !creating()
+                ...(dialog() || drawer() || browsing ? [['B', 'Back']] : []),
+                ...(!dialog() && !drawer() && !creating()
                   ? [
                       ['X', 'Story'],
                       ['Y', 'Saves'],
@@ -233,12 +236,20 @@ export function controller(state, play, stopWalking) {
       const shortcut = {
         Menu: 'tools',
         View: 'journal',
-        ...(root ? { X: 'coast', Y: 'manage' } : {}),
+        ...(root && !drawer() ? { X: 'coast', Y: 'manage' } : {}),
       }[key]
       if (shortcut) return byId(shortcut).click()
     }
     if (key === 'B') {
       if (dialog()) return dialog().close()
+      const openDrawer = drawer()
+      if (openDrawer) {
+        ;(openDrawer.id === 'topNav'
+          ? byId('menuToggle')
+          : byId('sheetClose')
+        )?.click()
+        return
+      }
       if (!creating() && !state().town && !state().end) browsing = !browsing
       return
     }
@@ -358,7 +369,13 @@ export function controller(state, play, stopWalking) {
       if (active === pad.index) {
         if (lastRoot !== menu() || (focus && !focus.isConnected)) sync()
         const y = pad.axes[3]
-        if (Math.abs(y) > 0.3) (dialog() || window).scrollBy(0, y * 12)
+        if (Math.abs(y) > 0.3) {
+          const scroller =
+            dialog() ||
+            focus?.closest?.('#hub, .sheet-pane, #pack, #actions') ||
+            window
+          scroller.scrollBy(0, y * 12)
+        }
       }
     }
   }

@@ -1,5 +1,5 @@
 import { ask } from './prompts.mjs?v=6.5'
-import { controller } from './controller.mjs?v=6.6'
+import { controller } from './controller.mjs?v=6.7'
 import { journal } from './journal.mjs?v=6.6'
 import { task } from './errands.mjs?v=6.6'
 import { score } from './score.js?v=6.6'
@@ -126,13 +126,68 @@ function icon(name) {
 
 const compactScreen = () =>
   matchMedia('(max-width: 620px), (pointer: coarse)').matches
+const drawerScreen = () => matchMedia('(max-width: 940px)').matches
 let closeView = compactScreen(),
   manualZoom = false,
   minimapOpen = true,
-  minimapHover = -1
+  minimapHover = -1,
+  sheetTab = 'inventory',
+  mobileDrawer = null
 try {
   if (localStorage.getItem(minimapKey) === 'closed') minimapOpen = false
 } catch {}
+function syncPanels() {
+  const inDungeon = !s.town && !s.end
+  if (!inDungeon && sheetTab === 'map') sheetTab = 'inventory'
+  if (!inDungeon && mobileDrawer === 'map') mobileDrawer = null
+  if (!drawerScreen()) mobileDrawer = null
+  const sheetOpen = mobileDrawer && mobileDrawer !== 'menu'
+  const menuOpen = mobileDrawer === 'menu'
+  $('sheet').classList.toggle('is-open', !!sheetOpen)
+  $('topNav').classList.toggle('is-open', menuOpen)
+  $('drawerScrim').hidden = !mobileDrawer
+  $('menuToggle').setAttribute('aria-expanded', String(menuOpen))
+  $('sheetTitle').textContent =
+    { inventory: 'Inventory & Gear', hero: 'Character & Stats', map: 'Floor Map' }[
+      sheetTab
+    ] || 'Character'
+  for (const btn of document.querySelectorAll('#sheetTabs [data-sheet]')) {
+    const id = btn.dataset.sheet
+    if (id === 'map') btn.hidden = !inDungeon
+    btn.setAttribute('aria-selected', String(sheetTab === id))
+  }
+  for (const pane of document.querySelectorAll('[data-sheet-pane]'))
+    pane.hidden = pane.dataset.sheetPane !== sheetTab
+  for (const btn of document.querySelectorAll('#mobileDock [data-dock]')) {
+    const id = btn.dataset.dock
+    if (id === 'map') btn.hidden = !inDungeon
+    const active =
+      id === 'play'
+        ? !mobileDrawer
+        : id === 'menu'
+          ? menuOpen
+          : sheetOpen && sheetTab === id
+    btn.setAttribute('aria-pressed', String(active))
+  }
+}
+function openSheet(tabId, asDrawer = drawerScreen()) {
+  if (tabId === 'map' && (s.town || s.end)) tabId = 'inventory'
+  sheetTab = tabId
+  if (tabId === 'map') minimapOpen = true
+  mobileDrawer = asDrawer ? tabId : null
+  const inTabs = document.activeElement?.closest?.('#sheetTabs')
+  syncPanels()
+  if (inTabs && !asDrawer)
+    document
+      .querySelector(`#sheetTabs [data-sheet="${tabId}"]`)
+      ?.focus({ preventScroll: true })
+  if (tabId === 'map' && !s.town && !s.end) renderMinimap()
+}
+function closeDrawer() {
+  if (!mobileDrawer) return
+  mobileDrawer = null
+  syncPanels()
+}
 function viewportBox() {
   if (!closeView) return null
   const viewEl = $('viewport')
@@ -158,6 +213,8 @@ function renderMinimap() {
   if (hidden) return
   const snap = minimapSnapshot(s)
   $('minimapStats').textContent = snap.percent + '% explored'
+  const mapBadge = $('mapBadge')
+  if (mapBadge) mapBadge.textContent = snap.percent + '%'
   const place = s.custom
     ? 'Custom trial'
     : s.branch
@@ -167,18 +224,32 @@ function renderMinimap() {
     'aria-label',
     `Floor minimap for ${place}, ${snap.percent}% explored. Click an explored tile to walk there.`,
   )
-  if (minimapOpen)
+  if (
+    minimapOpen &&
+    sheetTab === 'map' &&
+    (!drawerScreen() || mobileDrawer === 'map')
+  )
     drawMinimap(mctx, s, {
       hover: minimapHover,
       viewport: viewportBox(),
     })
 }
 function toggleMinimap() {
-  minimapOpen = !minimapOpen
+  if (s.town || s.end) return
+  if (drawerScreen()) {
+    if (mobileDrawer === 'map') closeDrawer()
+    else openSheet('map', true)
+    return
+  }
+  if (sheetTab !== 'map') {
+    minimapOpen = true
+    openSheet('map', false)
+  } else {
+    openSheet('inventory', false)
+  }
   try {
-    localStorage.setItem(minimapKey, minimapOpen ? 'open' : 'closed')
+    localStorage.setItem(minimapKey, sheetTab === 'map' ? 'open' : 'closed')
   } catch {}
-  renderMinimap()
 }
 $('minimapToggle').onclick = toggleMinimap
 
@@ -211,6 +282,7 @@ $('zoom').onclick = () => {
 }
 window.addEventListener('resize', () => {
   if (!manualZoom) closeView = compactScreen()
+  syncPanels()
   centre()
 })
 
@@ -256,6 +328,23 @@ function render() {
   $('coast').textContent = storyReady ? 'Story ◆' : 'Living Coast'
   $('coast').classList.toggle('has-story', storyReady)
   $('coast').classList.toggle('pending', storyReady)
+  const quickStory = $('quickStory')
+  if (quickStory) {
+    quickStory.hidden = !storyReady
+    quickStory.classList.toggle('has-story', storyReady)
+    quickStory.classList.toggle('pending', storyReady)
+  }
+  const ptsBadge = $('ptsBadge')
+  if (ptsBadge) {
+    ptsBadge.hidden = !s.points
+    ptsBadge.textContent = s.points ? '+' + s.points : ''
+  }
+  const dockPts = $('dockPts')
+  if (dockPts) {
+    dockPts.hidden = !s.points
+    dockPts.textContent = s.points ? String(s.points) : ''
+  }
+  syncPanels()
   const region = chapter(s)
   const realmEl = $('realm')
   if (realmEl) {
@@ -268,10 +357,7 @@ function render() {
     minimapHover = -1
     renderMinimap()
     hub()
-  } else if (assetsReady) {
-    draw(ctx, s)
-    centre()
-  } else {
+  } else if (!assetsReady) {
     renderMinimap()
   }
   $('location').textContent = s.town
@@ -442,6 +528,10 @@ function render() {
     }),
   )
   $('log').scrollTop = 0
+  if (!s.town && !s.end && assetsReady) {
+    draw(ctx, s)
+    centre()
+  }
   persist()
 }
 function play(a) {
@@ -662,7 +752,10 @@ map.onpointerleave = (e) => {
 }
 minimap.onclick = (e) => {
   const i = cell(e, minimap)
-  if (i >= 0) walk(i)
+  if (i >= 0) {
+    if (mobileDrawer === 'map') closeDrawer()
+    walk(i)
+  }
 }
 minimap.onpointermove = (e) => {
   if (e.pointerType !== 'mouse') return
@@ -788,7 +881,55 @@ for (const dlg of document.querySelectorAll('dialog')) {
 }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('#quickStory')) {
+    closeDrawer()
+    openCoast()
+    return
+  }
+  if (e.target.closest('#menuToggle')) {
+    mobileDrawer = mobileDrawer === 'menu' ? null : 'menu'
+    syncPanels()
+    return
+  }
+  if (e.target.closest('#sheetClose') || e.target.id === 'drawerScrim') {
+    closeDrawer()
+    return
+  }
+  const sheetBtn = e.target.closest('#sheetTabs [data-sheet]')
+  if (sheetBtn) {
+    openSheet(sheetBtn.dataset.sheet, drawerScreen())
+    return
+  }
+  const dockBtn = e.target.closest('#mobileDock [data-dock]')
+  if (dockBtn) {
+    const target = dockBtn.dataset.dock
+    if (target === 'play') closeDrawer()
+    else if (target === 'menu') {
+      mobileDrawer = mobileDrawer === 'menu' ? null : 'menu'
+      syncPanels()
+    } else if (mobileDrawer === target && sheetTab === target) {
+      closeDrawer()
+    } else {
+      openSheet(target, true)
+    }
+    return
+  }
+  const advShortcut = e.target.closest('[data-open-adv]')
+  if (advShortcut) {
+    closeDrawer()
+    $('tools').click()
+    document
+      .querySelector(
+        `#sections [data-section="${CSS.escape(advShortcut.dataset.openAdv)}"]`,
+      )
+      ?.click()
+    return
+  }
+  if (e.target.closest('#topNav button')) {
+    closeDrawer()
+  }
   if (e.target.closest('[data-edit-hero]')) {
+    closeDrawer()
     if (!s.started && !s.end && !s.custom && !s.cycle) {
       s.created = false
       render()
@@ -797,14 +938,12 @@ document.addEventListener('click', (e) => {
     }
     return
   }
-  if (e.target.closest('[data-story]')) return openCoast()
+  if (e.target.closest('[data-story]')) {
+    closeDrawer()
+    return openCoast()
+  }
   if (e.target.id === 'jumpStats') {
-    $('stats').scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-      block: 'center',
-    })
+    openSheet('hero', drawerScreen())
     return
   }
   const tabBtn = e.target.closest('[data-tab]')
@@ -868,9 +1007,19 @@ const keys = {
   ' ': 'Wait',
 }
 document.addEventListener('keydown', (e) => {
+  const lower = e.key.toLowerCase()
+  if (
+    lower === 'escape' &&
+    mobileDrawer &&
+    !document.querySelector('dialog[open]') &&
+    !dialog.open
+  ) {
+    e.preventDefault()
+    closeDrawer()
+    return
+  }
   if (
     document.body.classList.contains('is-creating') ||
-    s.town ||
     s.end ||
     document.querySelector('dialog[open]') ||
     dialog.open ||
@@ -880,12 +1029,19 @@ document.addEventListener('keydown', (e) => {
     e.target.closest?.('input, textarea, select')
   )
     return
-  const lower = e.key.toLowerCase()
-  if (lower === 'm') {
+  if ((lower === 'i' || lower === 'c') && !e.repeat) {
+    e.preventDefault()
+    const target = lower === 'i' ? 'inventory' : 'hero'
+    if (drawerScreen() && mobileDrawer === target) closeDrawer()
+    else openSheet(target, drawerScreen())
+    return
+  }
+  if (lower === 'm' && !s.town) {
     e.preventDefault()
     if (!e.repeat) toggleMinimap()
     return
   }
+  if (s.town || mobileDrawer) return
   const a =
     keys[lower] ??
     (/^[0-9]$/.test(e.key) ? s.hotbar[(Number(e.key) + 9) % 10] : undefined)
