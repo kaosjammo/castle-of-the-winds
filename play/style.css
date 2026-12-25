@@ -880,3 +880,91 @@ textarea {
     float: none;
   }
 }
+#minimapBox {
+  margin: 10px 0 4px;
+}
+.minimap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.minimap-head h3 {
+  margin: 0;
+  flex: 1;
+}
+#minimapStats {
+  color: var(--muted);
+  font: 12px/1.2 system-ui;
+  white-space: nowrap;
+}
+#minimapToggle {
+  padding: 3px 8px;
+  font: 12px/1.2 system-ui;
+}
+#minimap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 23 / 15;
+  border: 1px solid var(--edge);
+  background: #090907;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.minimap-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 5px;
+  color: var(--muted);
+  font: 11px/1.3 system-ui;
+}
+.minimap-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.minimap-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+.mk-hero {
+  border-radius: 50%;
+  background: #fff5d6;
+  box-shadow: 0 0 0 1.5px #f6d17b;
+}
+.mk-foe {
+  border-radius: 50%;
+  background: #e84d3d;
+}
+.mk-exit {
+  background: #ffe282;
+  clip-path: polygon(
+    0 67%,
+    33% 67%,
+    33% 33%,
+    67% 33%,
+    67% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+.mk-loot {
+  background: #e5c167;
+  width: 7px;
+  height: 7px;
+}
+.mk-clue {
+  border: 1.5px solid #ffe09a;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+}
+@media (max-width: 940px) {
+  #minimapBox {
+    max-width: 425px;
+  }
+}
