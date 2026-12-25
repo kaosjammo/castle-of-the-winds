@@ -1,4 +1,4 @@
-import { distance } from './adventure.mjs?v=5.7'
+import { distance } from './adventure.mjs?v=6.3'
 
 const names = {
   harbour: 'The Empty Ships',
@@ -54,6 +54,12 @@ export function score(get) {
     listen.title = names[next] || 'Enable the soundtrack'
     button.title = names[next] || 'Enable the soundtrack'
     button.setAttribute('aria-pressed', String(enabled))
+    const creatorSound = document.querySelector('[data-create="sound"]')
+    if (creatorSound) {
+      creatorSound.textContent = enabled ? 'Score on' : 'Score off'
+      creatorSound.setAttribute('aria-pressed', String(enabled))
+      creatorSound.title = names[next] || 'Enable the soundtrack'
+    }
     const started = performance.now()
     const mix = Array.from(tracks, ([id, track]) => [
       track,

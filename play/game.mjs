@@ -13,7 +13,7 @@ import {
   upkeep,
   extra,
   distance,
-} from './adventure.mjs?v=5.7'
+} from './adventure.mjs?v=6.3'
 import { magic, beasts, tomes } from './codex.mjs?v=5.4'
 import {
   generate,

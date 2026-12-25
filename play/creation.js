@@ -1,6 +1,6 @@
-import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=5.7'
-import { startBase, capacity } from './adventure.mjs?v=5.7'
-import { roles, attrs, stats } from './game.mjs?v=5.7'
+import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=6.3'
+import { startBase, capacity } from './adventure.mjs?v=6.3'
+import { act, roles, attrs, stats } from './game.mjs?v=6.3'
 import { backgrounds } from './codex.mjs?v=5.4'
 
 const $ = (id) => document.getElementById(id)
@@ -40,10 +40,19 @@ const escapeHtml = (str) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 
-export function creation(get, play, render, onLoadSave, onToggleSound, music) {
+export function creation(
+  get,
+  play,
+  render,
+  onLoadSave,
+  onToggleSound,
+  music,
+  onComplete,
+) {
   const root = $('creator')
   let filter = 'All'
   let customName = false
+  let draftName = null
   let error = ''
   let lastWorld = null
 
@@ -61,26 +70,79 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
     const p = portraits[s.portrait] ?? portraits[0]
     const nameEl = root.querySelector('[data-live-name]')
     const errorEl = root.querySelector('[data-name-error]')
-    if (nameEl) nameEl.textContent = s.name || p.name
+    const display = (draftName ?? s.name).trim() || p.name
+    if (nameEl) nameEl.textContent = display
     if (errorEl) {
       errorEl.textContent = error
       errorEl.hidden = !error
     }
   }
 
+  function captureFocus() {
+    const active = document.activeElement
+    if (!active || !root.contains(active)) return null
+    if (active.id === 'creatorName') {
+      return {
+        kind: 'input',
+        start: active.selectionStart,
+        end: active.selectionEnd,
+      }
+    }
+    const token = active.closest?.('[data-create]')?.dataset.create
+    return token ? { kind: 'action', token } : null
+  }
+
+  function restoreFocus(saved) {
+    if (!saved) return
+    if (saved.kind === 'input') {
+      const input = $('creatorName')
+      if (!input) return
+      input.focus({ preventScroll: true })
+      if (saved.start != null && saved.end != null) {
+        try {
+          input.setSelectionRange(saved.start, saved.end)
+        } catch {}
+      }
+      return
+    }
+    const exact = root.querySelector(`[data-create="${CSS.escape(saved.token)}"]`)
+    if (exact && !exact.disabled) {
+      exact.focus({ preventScroll: true })
+      return
+    }
+    const [kind, value] = saved.token.split(':')
+    if (kind === 'spend' || kind === 'refund') {
+      const alt = root.querySelector(
+        `[data-create="${CSS.escape((kind === 'spend' ? 'refund:' : 'spend:') + value)}"]`,
+      )
+      if (alt && !alt.disabled) {
+        alt.focus({ preventScroll: true })
+        return
+      }
+    }
+    root.querySelector('[data-create="begin"]')?.focus({ preventScroll: true })
+  }
+
   function draw() {
     const s = get()
     if (s.world !== lastWorld) {
       lastWorld = s.world
+      filter = 'All'
       customName = false
+      draftName = s.name
       error = ''
+    } else if (draftName === null) {
+      draftName = s.name
     }
+    const savedFocus = captureFocus()
     const p = portraits[s.portrait] ?? portraits[0]
     const v = stats(s)
     const list = visiblePortraits()
     const maleCount = portraits.filter((x) => x.gender === 'Male').length
     const femaleCount = portraits.filter((x) => x.gender === 'Female').length
-    const soundLabel = music.on() ? 'Score on' : 'Score off'
+    const soundOn = music.on()
+    const soundLabel = soundOn ? 'Score on' : 'Score off'
+    const inputValue = draftName ?? s.name
 
     root.innerHTML = `
       <div class="creator-backdrop" aria-hidden="true"></div>
@@ -96,7 +158,7 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
             </div>
           </div>
           <div class="creator-util">
-            <button type="button" class="btn-ghost" data-create="sound">${soundLabel}</button>
+            <button type="button" class="btn-ghost" data-create="sound" aria-pressed="${soundOn}">${soundLabel}</button>
             <button type="button" class="btn-ghost" data-create="saves">Load save / code</button>
           </div>
         </header>
@@ -120,12 +182,12 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
                       maxlength="20"
                       autocomplete="off"
                       spellcheck="false"
-                      value="${escapeHtml(s.name)}"
+                      value="${escapeHtml(inputValue)}"
                       placeholder="Enter name"
                     />
                     <button type="button" class="btn-subtle" data-create="randomName" title="Generate a coastal name">Random</button>
                   </div>
-                  <p class="field-error" data-name-error ${error ? '' : 'hidden'}>${escapeHtml(error)}</p>
+                  <p class="field-error" data-name-error role="alert" ${error ? '' : 'hidden'}>${escapeHtml(error)}</p>
                 </div>
               </div>
             </div>
@@ -301,7 +363,7 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
 
         <footer class="creator-footer">
           <div class="creator-summary">
-            <strong data-live-name>${escapeHtml(s.name || p.name)}</strong>
+            <strong data-live-name>${escapeHtml(inputValue.trim() || p.name)}</strong>
             <span>${escapeHtml(p.title)} · ${escapeHtml(s.role)} · ${escapeHtml(s.background)} · ${escapeHtml(s.mode)}</span>
             ${s.points ? `<small class="unspent-note">${s.points} unspent attribute point${s.points === 1 ? '' : 's'} (can also spend later)</small>` : ''}
           </div>
@@ -311,14 +373,15 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
         </footer>
       </div>
     `
+    restoreFocus(savedFocus)
   }
 
   root.addEventListener('input', (e) => {
     if (e.target.id !== 'creatorName') return
     const s = get()
     customName = true
-    const raw = e.target.value
-    const trimmed = raw.trim()
+    draftName = e.target.value
+    const trimmed = draftName.trim()
     if (!trimmed) {
       error = 'Enter a name for your warden.'
     } else if (!validName(trimmed)) {
@@ -345,7 +408,6 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
 
     if (kind === 'sound') {
       onToggleSound()
-      draw()
       return
     }
     if (kind === 'saves') {
@@ -361,17 +423,12 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
       const id = Number(value)
       const chosen = portraits[id]
       if (!chosen) return
-      play('Portrait:' + id)
-      if (
-        !customName ||
-        s.name === 'Rowan' ||
-        portraits.some((x) => x.name === s.name)
-      ) {
+      if (!customName) {
         s.name = chosen.name
-        customName = false
+        draftName = chosen.name
+        error = ''
       }
-      error = ''
-      render()
+      play('Portrait:' + id)
       return
     }
     if (kind === 'role') {
@@ -397,7 +454,9 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
     if (kind === 'randomName') {
       const p = portraits[s.portrait] ?? portraits[0]
       const pool = portraitNames[p.gender].filter((n) => n !== s.name)
-      s.name = pool[Math.floor(Math.random() * pool.length)] ?? p.name
+      const picked = pool[Math.floor(Math.random() * pool.length)] ?? p.name
+      s.name = picked
+      draftName = picked
       customName = false
       error = ''
       render()
@@ -409,10 +468,12 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
       const roleList = Object.keys(roles)
       const bgList = Object.keys(backgrounds)
       const names = portraitNames[picked.gender]
-      play('Portrait:' + picked.id)
-      play(roleList[Math.floor(Math.random() * roleList.length)])
-      play('Background:' + bgList[Math.floor(Math.random() * bgList.length)])
-      s.name = names[Math.floor(Math.random() * names.length)]
+      act(s, 'Portrait:' + picked.id)
+      act(s, roleList[Math.floor(Math.random() * roleList.length)])
+      act(s, 'Background:' + bgList[Math.floor(Math.random() * bgList.length)])
+      const chosenName = names[Math.floor(Math.random() * names.length)]
+      s.name = chosenName
+      draftName = chosenName
       customName = false
       error = ''
       render()
@@ -420,8 +481,9 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
     }
     if (kind === 'begin') {
       const input = $('creatorName')
-      const candidate = (input ? input.value : s.name).trim()
+      const candidate = (input ? input.value : draftName ?? s.name).trim()
       if (!validName(candidate)) {
+        draftName = input ? input.value : draftName ?? ''
         error = candidate
           ? 'Use letters, numbers, spaces, hyphens or apostrophes.'
           : 'Enter a name for your warden.'
@@ -431,18 +493,25 @@ export function creation(get, play, render, onLoadSave, onToggleSound, music) {
       }
       error = ''
       s.name = candidate
+      draftName = candidate
       play('Create')
       window.scrollTo(0, 0)
+      onComplete?.()
     }
   })
 
   return {
     sync() {
       const s = get()
-      const showCreator = !s.created && !s.started && !s.end && !s.custom
+      const showCreator =
+        !s.created && !s.started && !s.end && !s.custom && !s.cycle
       root.hidden = !showCreator
       document.body.classList.toggle('is-creating', showCreator)
       if (showCreator) draw()
+    },
+    focus() {
+      const input = $('creatorName')
+      if (input) input.focus({ preventScroll: true })
     },
   }
 }

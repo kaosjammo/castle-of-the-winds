@@ -1,8 +1,14 @@
 import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
-import { item, label, spells, monsters, fresh } from './game.mjs?v=5.7'
-import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs?v=5.4'
-import { mass, capacity } from './adventure.mjs?v=5.7'
-import { portraits, portraitPos } from './portraits.mjs?v=5.7'
+import { item, label, spells, monsters, fresh } from './game.mjs?v=6.3'
+import {
+  magic,
+  perks,
+  talents,
+  backgrounds,
+  schoolNames,
+} from './codex.mjs?v=5.4'
+import { mass, capacity } from './adventure.mjs?v=6.3'
+import { portraits, portraitPos } from './portraits.mjs?v=6.3'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',
@@ -481,7 +487,7 @@ function challenges(s) {
     })
       .map(([k, v]) => '<option value="' + k + '">' + v + '</option>')
       .join('') +
-    '</select><div id="editor"></div><textarea rows="3" id="layout" aria-label="Shared dungeon"></textarea>' +
+    '</select><div class="editor-wrap"><div id="editor"></div></div><textarea rows="3" id="layout" aria-label="Shared dungeon"></textarea>' +
     btn('MapCopy', 'Copy map') +
     btn('MapLoad', 'Read map') +
     btn('Trial', 'Play trial')
@@ -529,7 +535,7 @@ export function panels(get, play, render, pause, restart) {
       )
       .join('')
   }
-  function show() {
+  function show(previous) {
     const s = get()
     $('sections').innerHTML = tabs
       .map(
@@ -544,7 +550,9 @@ export function panels(get, play, render, pause, restart) {
       )
       .join('')
     $('detail').innerHTML =
-      '<p id="feedback"></p>' +
+      '<h2>' +
+      section +
+      '</h2><p id="feedback"></p>' +
       [
         character,
         bags,
@@ -555,10 +563,12 @@ export function panels(get, play, render, pause, restart) {
         bestiary,
         challenges,
       ][tabs.indexOf(section)](s)
-    $('feedback').textContent = s.log[0] || ''
+    $('feedback').textContent =
+      previous !== undefined && previous !== s.log[0] ? s.log[0] : ''
     if (section === 'Bags') {
+      const coarse = matchMedia('(pointer: coarse)').matches
       for (const row of $('detail').querySelectorAll('[data-id]')) {
-        if (!s.pack.includes(row.dataset.id)) continue
+        if (coarse || !s.pack.includes(row.dataset.id)) continue
         row.draggable = true
         row.ondragstart = (e) =>
           e.dataTransfer.setData('text/plain', row.dataset.id)
@@ -595,6 +605,7 @@ export function panels(get, play, render, pause, restart) {
     if (!b) return
     if (b.dataset.section) {
       section = b.dataset.section
+      dlg.scrollTop = 0
       fishing = 0
       show()
       return
@@ -617,6 +628,7 @@ export function panels(get, play, render, pause, restart) {
     let a = b.dataset.do
     if (!a) return
     const s = get()
+    const previous = s.log[0] ?? ''
     const [action] = a.split(':')
     if (action === 'MapCopy') {
       $('layout').select()
@@ -682,6 +694,6 @@ export function panels(get, play, render, pause, restart) {
         dlg.close()
     }
     render()
-    show()
+    show(previous)
   }
 }

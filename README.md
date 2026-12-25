@@ -34,7 +34,7 @@ If the browser refuses local storage or fills its quota, download a file before 
 
 Forge your hero on the character creation screen at the start of a campaign: choose from ten bespoke portraits (five male, five female), a name, calling (Warden, Seer or Scout), origin, campaign rules and two starting attribute points. You can also revisit character customisation before leaving Greyhaven. A Warden with a kite shield is a forgiving starting build.
 
-Move with arrow keys or WASD, or tap an explored tile. On smaller screens, **Zoom** follows the hero. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
+Move with arrow keys or WASD, or on touch screens tap an explored tile, swipe on the map, or press and hold the direction pad. Hold a tile on touch screens to inspect it. On smaller screens, zoomed view follows the hero automatically and can be toggled with **Full** / **Zoom**. The sidebar minimap charts explored rooms, lets you click to walk, and toggles with **M**. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
 
 The main campaign has twelve seeded floors across three regions. Follow the objective above the map. A gold border marks a hunt target. Blue lanterns mark echoes of residents. Rescue an echo to earn their trust. Defeat the Drowned King and reach the torch on the last floor.
 
@@ -42,7 +42,7 @@ The main campaign has twelve seeded floors across three regions. Follow the obje
 
 - **Character** offers three talent paths. Weapon and spell practice grant additional bonuses.
 - **Bags** supports click or drag equipment, a two-slot belt, an inner sack, a town chest and a museum. Excess load disables critical hits. The sage identifies sealed equipment. The shrine lifts known curses.
-- **Magic** lets you specialise in town and assign learnt spells to ten keys, 1–9 and 0. The Journal shows the current objective, tracked favour and rescues. Find books or purchase spells from a sage.
+- **Magic** lets you specialise in town and assign learnt spells to ten keys, 1–9 and 0. The Journal has a page for each floor you reach. Your choices, encounters and rescues shape the entries. Use the lined area for a personal note of up to 200 characters per floor. Notes travel with your saves, backups and restore codes. Find books or purchase spells from a sage.
 - **Atlas** lets you visit explored floors from town, follow rumours to three optional guardians, walk the coast road and complete local errands. Five reputation earns a discount. Use **Visit town** when no enemy is within three steps.
 - **Workshop** offers repairs, reforging, enchantment, alchemy, fishing and a cottage. Reel when the float crosses the gold band.
 - **Guild** lets you hire a companion or retire. Later campaigns can encounter a fallen hero wearing their old gear. **Bestiary** records discoveries across 68 entries, including regional variants.

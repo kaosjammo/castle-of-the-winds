@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fresh, act, stats } from './play/game.mjs'
 import { portraits, portraitCount, portraitPos } from './play/portraits.mjs'
-import { startBase } from './play/adventure.mjs'
+import { init, startBase } from './play/adventure.mjs'
 import { bundle, backup, code, decode, validate } from './play/saves.mjs'
 
 test('roster provides at least 10 portraits with 5 male and 5 female options', () => {
@@ -28,6 +28,8 @@ test('character creation allows selecting all 10 portraits, refunding starting p
   act(s, 'Portrait:10')
   assert.equal(s.portrait, 9)
   act(s, 'Portrait:-1')
+  assert.equal(s.portrait, 9)
+  act(s, 'Portrait:')
   assert.equal(s.portrait, 9)
 
   // Allocate and refund Constitution & Intelligence before departure
@@ -83,15 +85,36 @@ test('character creation allows selecting all 10 portraits, refunding starting p
   assert.ok(s.hp <= stats(s).HP && s.mp <= stats(s).MP)
 })
 
+test('NG+ blocks refunding inherited stats and legacy saves without created validate and initialise properly', async () => {
+  const ng = fresh(101)
+  ng.cycle = 1
+  ng.base.Strength = 8
+  act(ng, 'Refund:Strength')
+  assert.equal(ng.base.Strength, 8)
+
+  // Legacy saves omitting `created`
+  for (const [edits, expectedCreated] of [
+    [{ started: false, turn: 0 }, false],
+    [{ started: true, turn: 0 }, true],
+    [{ started: false, turn: 3 }, true],
+    [{ started: false, turn: 0, daily: '2026-12-25' }, true],
+    [{ started: false, turn: 0, custom: fresh(5).map }, true],
+    [{ started: false, turn: 0, cycle: 1 }, true],
+  ]) {
+    const legacy = fresh(55)
+    Object.assign(legacy, edits)
+    delete legacy.created
+    validate(legacy)
+    init(legacy)
+    assert.equal(legacy.created, expectedCreated)
+  }
+})
+
 test('save validation accepts portraits 0..9 and rejects out-of-range portrait or invalid created flag', async () => {
   const s = fresh(77)
   act(s, 'Portrait:9')
   validate(s)
-  for (const bad of [
-    { portrait: -1 },
-    { portrait: 10 },
-    { created: 'yes' },
-  ]) {
+  for (const bad of [{ portrait: -1 }, { portrait: 10 }, { created: 'yes' }]) {
     await assert.rejects(decode(await backup(bundle({ ...s, ...bad }))))
   }
 })

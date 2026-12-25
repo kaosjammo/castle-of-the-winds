@@ -1,6 +1,6 @@
 import { width, height, dirs, random, chapter, generate } from './world.mjs?v=5.4'
 import { magic, talents, backgrounds, beasts } from './codex.mjs?v=5.4'
-import { portraitCount } from './portraits.mjs?v=5.7'
+import { portraitCount } from './portraits.mjs?v=6.3'
 
 export const startBase = {
   Strength: 4,
@@ -472,6 +472,7 @@ export function extra(s, a, note, stats) {
   if (
     kind === 'Portrait' &&
     !s.started &&
+    key !== '' &&
     Number.isInteger(n) &&
     n >= 0 &&
     n < portraitCount
@@ -486,6 +487,7 @@ export function extra(s, a, note, stats) {
   if (
     kind === 'Refund' &&
     !s.started &&
+    !s.cycle &&
     Object.hasOwn(startBase, key) &&
     s.base[key] > startBase[key]
   ) {

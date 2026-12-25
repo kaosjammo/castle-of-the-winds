@@ -1,7 +1,7 @@
 import { task, follow } from './errands.mjs?v=5.4'
 import { letters, answer, farewell } from './memories.mjs?v=5.4'
 import { atmosphere } from './cinema.js?v=5.4'
-import { stats } from './game.mjs?v=5.7'
+import { stats } from './game.mjs?v=6.3'
 import {
   outings,
   outing,
@@ -583,27 +583,30 @@ export function living(get, render, pause, current, music) {
           .map((x, i) =>
             button(
               'town:' + i,
-              x,
+              (i === town ? '✓ ' : '') + x,
               i === town || i > Math.floor(c.furthest / 4),
             ),
           )
           .join('') +
         (page === 'Village'
           ? village(s, c)
-          : '<p>' +
+          : '<div class="directory">' +
             residents(s, c)
               .map(({ p, i }) =>
                 button(
                   'meet:' + i,
-                  p.name +
-                    ' · ' +
+                  portrait(i) +
+                    '<span>' +
+                    p.name +
+                    '<small>' +
                     places[location(s, i)] +
                     ' · ♥ ' +
-                    (c.bonds[i]?.friend || 0),
+                    (c.bonds[i]?.friend || 0) +
+                    '</small></span>',
                 ),
               )
               .join('') +
-            '</p>')
+            '</div>')
     } else if (page === 'Visit') content = person(s, c)
     else if (page === 'Home') content = home(s, c)
     else

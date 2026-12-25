@@ -1,10 +1,11 @@
+import { journal } from './journal.mjs?v=6'
 import { task } from './errands.mjs?v=5.4'
-import { score } from './score.js?v=5.7'
-import { living } from './coast.js?v=5.7'
-import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=5.7'
-import { creation } from './creation.js?v=5.7'
-import { portraits, portraitPos } from './portraits.mjs?v=5.7'
+import { score } from './score.js?v=6.3'
+import { living } from './coast.js?v=6.3'
+import { coast, unlocked, endings } from './story.mjs?v=5.4'
+import { panels } from './panels.js?v=6.3'
+import { creation } from './creation.js?v=6.3'
+import { portraits, portraitPos } from './portraits.mjs?v=6.3'
 import {
   init,
   view,
@@ -12,9 +13,9 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=5.7'
-import { bundle } from './saves.mjs?v=5.7'
-import { saves } from './save-panel.js?v=5.7'
+} from './adventure.mjs?v=6.3'
+import { bundle } from './saves.mjs?v=6.3'
+import { saves } from './save-panel.js?v=6.3'
 import {
   fresh,
   enter,
@@ -32,7 +33,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=5.7'
+} from './game.mjs?v=6.3'
 import {
   width,
   height,
@@ -41,14 +42,24 @@ import {
   towns,
   lore,
   objective,
-  missing,
   rumours,
 } from './world.mjs?v=5.4'
-import { draw, ready, impact, motion } from './render.js?v=5.7'
+import { draw, ready, impact, motion } from './render.js?v=6.3'
+import {
+  drawMinimap,
+  minimapSnapshot,
+  minimapCellFromPoint,
+  viewportFraction,
+  isDisguisedMimic,
+} from './minimap.mjs?v=6.3'
+
 const $ = (id) => document.getElementById(id),
   map = $('map'),
-  ctx = map.getContext('2d')
-const key = 'last-beacon-v4'
+  ctx = map.getContext('2d'),
+  minimap = $('minimap'),
+  mctx = minimap.getContext('2d')
+const key = 'last-beacon-v4',
+  minimapKey = 'last-beacon-minimap'
 const escapeHtml = (str) =>
   String(str)
     .replaceAll('&', '&amp;')
@@ -56,7 +67,8 @@ const escapeHtml = (str) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
 let s = fresh(),
-  timer
+  timer,
+  assetsReady = false
 try {
   const saved = JSON.parse(
     localStorage.getItem(key) ?? localStorage.getItem('last-beacon-v3'),
@@ -65,6 +77,7 @@ try {
 } catch {}
 init(s)
 see(s)
+
 const button = (a, label, help = '', disabled = false, cls = '') =>
   `<button data-action="${a}" title="${help}" ${cls ? `class="${cls}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const bonus = (name) =>
@@ -80,44 +93,124 @@ function bar(title, value, max, colour) {
   return `<div class="bar"><i style="--colour:${colour};width:${pct}%"></i><span><em>${title}</em><strong>${value} / ${max}</strong></span></div>`
 }
 function hint() {
-  return (
-    s.end ||
-    [
-      s.stone ? 'Stone skin ' + s.stone : '',
-      s.poison ? 'Poison ' + s.poison : '',
-      s.ward ? 'Ward ' + s.ward : '',
-      s.effects.hide ? 'Hidden ' + s.effects.hide : '',
-      s.effects.summon ? 'Summon ' + s.effects.summon : '',
-      (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
-        'Walk into enemies to attack. Step onto loot to collect it.',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  )
+  if (s.end) return s.end
+  const nearby = s.foes.find((f) => distance(s.pos, f.pos) === 1)
+  return [
+    nearby
+      ? (nearby.ghost ? 'Echo of ' + nearby.ghost : monsters[nearby.type][0]) +
+        ' · ' +
+        nearby.hp +
+        ' HP · ' +
+        monsters[nearby.type][4]
+      : '',
+    s.stone ? 'Stone skin ' + s.stone : '',
+    s.poison ? 'Poison ' + s.poison : '',
+    s.ward ? 'Ward ' + s.ward : '',
+    s.effects.hide ? 'Hidden ' + s.effects.hide : '',
+    s.effects.summon ? 'Summon ' + s.effects.summon : '',
+    (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
+      (nearby
+        ? ''
+        : 'Walk into enemies to attack. Step onto loot to collect it.'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 function icon(name) {
   if (s.relics[name]?.known === false) return '<i class="sealed">?</i>'
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
-let closeView = false
-function centre() {
-  const view = $('viewport')
-  view.classList.toggle('zoomed', closeView)
-  $('zoom').textContent = closeView ? 'Full' : 'Zoom'
-  if (closeView) {
-    view.scrollLeft =
-      (((s.pos % width) + 0.5) * map.clientWidth) / width - view.clientWidth / 2
-    view.scrollTop =
-      ((Math.floor(s.pos / width) + 0.5) * map.clientHeight) / height -
-      view.clientHeight / 2
-  }
+
+const compactScreen = () =>
+  matchMedia('(max-width: 620px), (pointer: coarse)').matches
+let closeView = compactScreen(),
+  manualZoom = false,
+  minimapOpen = true,
+  minimapHover = -1
+try {
+  if (localStorage.getItem(minimapKey) === 'closed') minimapOpen = false
+} catch {}
+function viewportBox() {
+  if (!closeView) return null
+  const viewEl = $('viewport')
+  return viewportFraction(
+    viewEl.scrollLeft,
+    viewEl.scrollTop,
+    viewEl.clientWidth,
+    viewEl.clientHeight,
+    map.clientWidth,
+    map.clientHeight,
+  )
 }
+function renderMinimap() {
+  const hidden = s.town || !!s.end
+  $('minimapBox').hidden = hidden
+  $('minimapToggle').textContent = minimapOpen ? 'Hide' : 'Show'
+  $('minimapToggle').setAttribute(
+    'aria-label',
+    minimapOpen ? 'Hide minimap' : 'Show minimap',
+  )
+  $('minimapToggle').setAttribute('aria-expanded', String(minimapOpen))
+  $('minimapBody').hidden = !minimapOpen
+  if (hidden) return
+  const snap = minimapSnapshot(s)
+  $('minimapStats').textContent = snap.percent + '% explored'
+  const place = s.custom
+    ? 'Custom trial'
+    : s.branch
+      ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][chapter(s)]
+      : floors[s.depth]
+  minimap.setAttribute(
+    'aria-label',
+    `Floor minimap for ${place}, ${snap.percent}% explored. Click an explored tile to walk there.`,
+  )
+  if (minimapOpen)
+    drawMinimap(mctx, s, {
+      hover: minimapHover,
+      viewport: viewportBox(),
+    })
+}
+function toggleMinimap() {
+  minimapOpen = !minimapOpen
+  try {
+    localStorage.setItem(minimapKey, minimapOpen ? 'open' : 'closed')
+  } catch {}
+  renderMinimap()
+}
+$('minimapToggle').onclick = toggleMinimap
+
+function centre() {
+  const viewEl = $('viewport')
+  viewEl.classList.toggle('zoomed', closeView)
+  $('zoom').textContent = closeView ? 'Full' : 'Zoom'
+  $('zoom').setAttribute('aria-pressed', String(closeView))
+  if (closeView) {
+    viewEl.scrollLeft =
+      (((s.pos % width) + 0.5) * map.clientWidth) / width -
+      viewEl.clientWidth / 2
+    viewEl.scrollTop =
+      ((Math.floor(s.pos / width) + 0.5) * map.clientHeight) / height -
+      viewEl.clientHeight / 2
+  }
+  if (!s.town && !s.end) renderMinimap()
+}
+$('viewport').addEventListener(
+  'scroll',
+  () => {
+    if (closeView && minimapOpen && !s.town && !s.end) renderMinimap()
+  },
+  { passive: true },
+)
 $('zoom').onclick = () => {
+  manualZoom = true
   closeView = !closeView
   centre()
 }
-window.addEventListener('resize', centre)
+window.addEventListener('resize', () => {
+  if (!manualZoom) closeView = compactScreen()
+  centre()
+})
 
 const music = score(() => s)
 const openCoast = living(
@@ -134,17 +227,33 @@ const creator = creation(
   () => $('manage').click(),
   () => music.toggle(),
   music,
+  () => {
+    ;(
+      document.querySelector('#hub [data-action="Depart"]') || $('coast')
+    )?.focus({ preventScroll: true })
+  },
 )
 
-let assetsReady = false
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify(s))
+    $('save').textContent = 'Saved on this device'
+  } catch {
+    $('save').textContent = 'Saving unavailable'
+  }
+}
+
 function render() {
   init(s)
-  coast(s)
+  const life = coast(s)
+  life.arrivals ??= {}
+  life.arrivals[s.depth] ??= life.day
   music.update()
   creator.sync()
   const storyReady = unlocked(s)
   $('coast').textContent = storyReady ? 'Story ◆' : 'Living Coast'
   $('coast').classList.toggle('has-story', storyReady)
+  $('coast').classList.toggle('pending', storyReady)
   const region = chapter(s)
   const realmEl = $('realm')
   if (realmEl) {
@@ -153,20 +262,23 @@ function render() {
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
-  if (s.town || s.end) hub()
-  else if (assetsReady) {
+  if (s.town || s.end) {
+    minimapHover = -1
+    renderMinimap()
+    hub()
+  } else if (assetsReady) {
     draw(ctx, s)
     centre()
+  } else {
+    renderMinimap()
   }
   $('location').textContent = s.town
     ? ['The Lost Crew', 'False Stars', 'The Last Crossing'][region]
     : `Floor ${s.depth + 1} / 12 · ${floors[s.depth]}`
-  $('goal').textContent = s.town
-    ? `Chapter ${region + 1} of 3`
-    : objective(s)
+  $('goal').textContent = s.town ? `Chapter ${region + 1} of 3` : objective(s)
   $('wallet').innerHTML =
-    `<div class="purse-metrics"><span class="coin-chip"><b>${s.gold}</b> gold</span><span>${s.kills} slain</span><span>${s.known.length} spells</span></div>` +
-    (!s.town && !s.end ? button('Town', 'Visit town', '', false, 'btn-town') : '')
+    `<div class="purse-metrics"><span class="coin-chip"><b>${s.gold}</b> gold</span><span>${s.kills} slain</span><span>${s.known.length} spells</span></div>`
+  $('returnTown').hidden = s.town || !!s.end
   if (s.branch)
     $('location').textContent = [
       'The Shipwreck',
@@ -175,6 +287,13 @@ function render() {
     ][region]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
+  $('inspect').classList.remove('pinned')
+  $('travelVitals').innerHTML =
+    bar('HP', s.hp, v.HP, '#a83226') +
+    bar('MP', s.mp, v.MP, '#275d94') +
+    (s.points
+      ? `<button id="jumpStats" type="button" title="Spend attribute points">+${s.points} pts</button>`
+      : '')
   $('inspect').textContent = hint()
   const p = portraits[s.portrait] ?? portraits[0]
   $('hero').innerHTML =
@@ -189,12 +308,15 @@ function render() {
   ].filter(Boolean)
   $('profile').innerHTML =
     `<span class="profile-tags">${statuses.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</span>` +
-    (!s.started && s.town && !s.end && !s.custom
+    (!s.started && s.town && !s.end && !s.custom && !s.cycle
       ? '<button type="button" class="btn-edit-hero" data-edit-hero>Edit hero</button>'
       : '')
   const loadMass = mass(s)
   const loadCap = capacity(s)
-  const loadPct = Math.min(100, Math.round((loadMass * 100) / Math.max(1, loadCap)))
+  const loadPct = Math.min(
+    100,
+    Math.round((loadMass * 100) / Math.max(1, loadCap)),
+  )
   const overloaded = loadMass > loadCap
   $('load').innerHTML =
     `<div class="load-meta ${overloaded ? 'overloaded' : ''}"><span>Carry load</span><strong>${loadMass} / ${loadCap}${overloaded ? ' · Heavy' : ''}</strong></div><div class="load-track"><i style="width:${loadPct}%"></i></div>`
@@ -244,6 +366,7 @@ function render() {
       })
       .join('') || '<small class="empty-pack">Backpack empty</small>'
   $('actions').innerHTML =
+    '<div class="castbar">' +
     s.hotbar
       .map((id) => spells.find(([name]) => name === id))
       .map(([name, cost, help]) =>
@@ -256,6 +379,7 @@ function render() {
         ),
       )
       .join('') +
+    '</div><div class="utility">' +
     button(
       'Flask',
       `<strong>Flask ×${s.flasks}</strong><small>+18 HP</small>`,
@@ -294,9 +418,11 @@ function render() {
           'act-btn act-belt',
         ),
       )
-      .join('')
+      .join('') +
+    '</div>'
+  const coarse = matchMedia('(pointer: coarse)').matches
   for (const b of document.querySelectorAll('#gear button,#pack button')) {
-    b.draggable = !b.disabled
+    b.draggable = !coarse && !b.disabled
     b.ondragstart = (e) =>
       e.dataTransfer.setData('text/plain', b.dataset.action)
     b.ondragover = (e) => e.preventDefault()
@@ -314,12 +440,7 @@ function render() {
     }),
   )
   $('log').scrollTop = 0
-  try {
-    localStorage.setItem(key, JSON.stringify(s))
-    $('save').textContent = 'Saved on this device'
-  } catch {
-    $('save').textContent = 'Saving unavailable'
-  }
+  persist()
 }
 function play(a) {
   clearTimeout(timer)
@@ -341,6 +462,7 @@ function play(a) {
   const depth = s.depth
   act(s, a)
   if (s.depth !== depth || wasBranch !== !!s.branch) {
+    minimapHover = -1
     tab = 'Inn'
     checkpoint()
   }
@@ -354,12 +476,14 @@ function play(a) {
   )
     openCoast()
   if (
+    assetsReady &&
     s.turn !== turn &&
     spells.some(([name]) => a === name) &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     impact(ctx, s, a, points)
   } else if (
+    assetsReady &&
     s.turn !== turn &&
     !s.town &&
     !s.end &&
@@ -397,34 +521,36 @@ function walk(goal) {
   if (!stop && !danger() && s.pos !== goal)
     timer = setTimeout(() => walk(goal), 150)
 }
-function cell(e) {
-  const r = map.getBoundingClientRect()
-  return (
-    Math.floor(((e.clientX - r.left) * width) / r.width) +
-    width * Math.floor(((e.clientY - r.top) * height) / r.height)
+function cell(e, el = map) {
+  const r = el.getBoundingClientRect()
+  return minimapCellFromPoint(
+    e.clientX - r.left,
+    e.clientY - r.top,
+    r.width,
+    r.height,
   )
 }
-map.onclick = (e) => walk(cell(e))
-map.onpointermove = (e) => {
-  const i = cell(e),
-    f = s.foes.find((f) => f.pos === i)
+function describe(i) {
+  if (i < 0) return hint()
   if (!view(s).has(i)) {
-    $('inspect').textContent = s.seen.includes(i)
-      ? 'Previously explored'
-      : 'Unexplored'
-    return
+    if (!s.seen.includes(i) && !s.charted.includes(i)) return 'Unexplored'
+    const remembered =
+      label(s, s.loot[i]) ||
+      (s.terrain[i] !== 'cache' || s.charted.includes(i)
+        ? s.terrain[i]
+        : null) ||
+      (s.traps.includes(i)
+        ? 'Spike trap'
+        : s.map[i] === '>'
+          ? s.depth === 11 && !s.branch && !s.custom
+            ? 'Beacon torch'
+            : 'Stairs'
+          : null)
+    return remembered ? remembered + ' · Explored' : 'Previously explored'
   }
-  if (
-    f &&
-    monsters[f.type][1] === 20 &&
-    !f.mark &&
-    !s.effects.sight &&
-    distance(s.pos, i) > 1
-  ) {
-    $('inspect').textContent = 'Chest'
-    return
-  }
-  $('inspect').textContent =
+  const f = s.foes.find((f) => f.pos === i)
+  if (f && isDisguisedMimic(s, f)) return 'Chest'
+  return (
     s.end ||
     (f
       ? (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]) +
@@ -439,21 +565,245 @@ map.onpointermove = (e) => {
         (s.traps.includes(i)
           ? 'Spike trap'
           : s.map[i] === '>'
-            ? 'Stairs'
+            ? s.depth === 11 && !s.branch && !s.custom
+              ? 'Beacon torch'
+              : 'Stairs'
             : hint()))
+  )
 }
-map.onpointerleave = () => ($('inspect').textContent = hint())
+let holdInspect,
+  touchStart = null,
+  suppressMapClickUntil = 0
+const activePointers = new Set()
+map.oncontextmenu = (e) => {
+  if (touchStart || performance.now() < suppressMapClickUntil)
+    e.preventDefault()
+}
+map.onpointerdown = (e) => {
+  suppressMapClickUntil = 0
+  if (e.pointerType === 'mouse') return
+  activePointers.add(e.pointerId)
+  if (activePointers.size > 1) {
+    clearTimeout(holdInspect)
+    touchStart = null
+    suppressMapClickUntil = performance.now() + 500
+    return
+  }
+  clearTimeout(holdInspect)
+  const startCell = cell(e)
+  touchStart = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    cell: startCell,
+    inspected: false,
+  }
+  holdInspect = setTimeout(() => {
+    if (!touchStart || touchStart.id !== e.pointerId) return
+    touchStart.inspected = true
+    suppressMapClickUntil = performance.now() + 500
+    $('inspect').textContent = describe(startCell)
+    $('inspect').classList.add('pinned')
+  }, 360)
+}
+map.onpointermove = (e) => {
+  if (e.pointerType === 'mouse') {
+    $('inspect').classList.remove('pinned')
+    $('inspect').textContent = describe(cell(e))
+    return
+  }
+  if (
+    touchStart &&
+    e.pointerId === touchStart.id &&
+    Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 14
+  )
+    clearTimeout(holdInspect)
+}
+map.onpointerup = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (!touchStart || e.pointerId !== touchStart.id) return
+  clearTimeout(holdInspect)
+  const start = touchStart
+  touchStart = null
+  if (start.inspected) {
+    suppressMapClickUntil = performance.now() + 450
+    return
+  }
+  const dx = e.clientX - start.x,
+    dy = e.clientY - start.y
+  if (Math.hypot(dx, dy) >= 32) {
+    suppressMapClickUntil = performance.now() + 450
+    const step =
+      Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : -1) : dy > 0 ? width : -width
+    play(step)
+  }
+}
+map.onpointercancel = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (touchStart && e.pointerId === touchStart.id) {
+    clearTimeout(holdInspect)
+    touchStart = null
+  }
+}
+map.onclick = (e) => {
+  if (performance.now() < suppressMapClickUntil) {
+    suppressMapClickUntil = 0
+    return
+  }
+  const i = cell(e)
+  if (i >= 0) walk(i)
+}
+map.onpointerleave = (e) => {
+  if (e.pointerType === 'mouse') $('inspect').textContent = hint()
+}
+minimap.onclick = (e) => {
+  const i = cell(e, minimap)
+  if (i >= 0) walk(i)
+}
+minimap.onpointermove = (e) => {
+  if (e.pointerType !== 'mouse') return
+  const i = cell(e, minimap)
+  if (i === minimapHover) return
+  minimapHover = i
+  $('inspect').textContent = describe(i)
+  if (minimapOpen && !s.town && !s.end) renderMinimap()
+}
+minimap.onpointerleave = (e) => {
+  if (e.pointerType !== 'mouse' || minimapHover === -1) return
+  minimapHover = -1
+  $('inspect').textContent = hint()
+  if (minimapOpen && !s.town && !s.end) renderMinimap()
+}
+let holdStepDelay,
+  holdStepRepeat,
+  activeStepPointer = null,
+  suppressStepClickUntil = 0
+function stopHoldStep() {
+  clearTimeout(holdStepDelay)
+  clearInterval(holdStepRepeat)
+}
+function stepBlocked() {
+  return (
+    s.town ||
+    s.end ||
+    document.querySelector('dialog[open]') ||
+    s.foes.some((f) => distance(s.pos, f.pos) <= 1)
+  )
+}
+$('directions').addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('[data-step]')
+  if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return
+  e.preventDefault()
+  stopHoldStep()
+  activeStepPointer = e.pointerId
+  suppressStepClickUntil = performance.now() + 450
+  const step = Number(btn.dataset.step)
+  const turn = s.turn,
+    hp = s.hp,
+    depth = s.depth,
+    wasBranch = !!s.branch
+  play(step)
+  if (
+    s.turn === turn ||
+    s.hp < hp ||
+    s.depth !== depth ||
+    wasBranch !== !!s.branch ||
+    stepBlocked()
+  )
+    return
+  holdStepDelay = setTimeout(() => {
+    holdStepRepeat = setInterval(() => {
+      if (stepBlocked()) {
+        stopHoldStep()
+        return
+      }
+      const prevTurn = s.turn,
+        prevHp = s.hp,
+        prevDepth = s.depth,
+        prevBranch = !!s.branch
+      play(step)
+      if (
+        s.turn === prevTurn ||
+        s.hp < prevHp ||
+        s.depth !== prevDepth ||
+        prevBranch !== !!s.branch ||
+        stepBlocked()
+      )
+        stopHoldStep()
+    }, 135)
+  }, 280)
+})
+$('directions').addEventListener('pointerleave', (e) => {
+  if (e.pointerId === activeStepPointer) stopHoldStep()
+})
+for (const ev of ['pointerup', 'pointercancel', 'blur'])
+  window.addEventListener(ev, (e) => {
+    if (ev === 'blur') {
+      activePointers.clear()
+      clearTimeout(holdInspect)
+      touchStart = null
+      stopHoldStep()
+      activeStepPointer = null
+      return
+    }
+    activePointers.delete(e.pointerId)
+    if (e.pointerId === activeStepPointer) {
+      stopHoldStep()
+      activeStepPointer = null
+      if (ev === 'pointerup')
+        suppressStepClickUntil = performance.now() + 450
+    }
+  })
+for (const dlg of document.querySelectorAll('dialog')) {
+  let backdropDown = false
+  const outside = (e) => {
+    const r = dlg.getBoundingClientRect()
+    return (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+  }
+  dlg.addEventListener('pointerdown', (e) => {
+    backdropDown = e.target === dlg && outside(e)
+  })
+  dlg.addEventListener('pointercancel', () => {
+    backdropDown = false
+  })
+  dlg.addEventListener('click', (e) => {
+    const startedOutside = backdropDown
+    backdropDown = false
+    if (
+      !startedOutside ||
+      e.target !== dlg ||
+      (e.clientX === 0 && e.clientY === 0)
+    )
+      return
+    if (outside(e)) dlg.close()
+  })
+}
+
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-edit-hero]')) {
-    if (!s.started && !s.end && !s.custom) {
+    if (!s.started && !s.end && !s.custom && !s.cycle) {
       s.created = false
       render()
       window.scrollTo(0, 0)
+      creator.focus()
     }
     return
   }
-  if (e.target.closest('[data-story]')) {
-    openCoast()
+  if (e.target.closest('[data-story]')) return openCoast()
+  if (e.target.id === 'jumpStats') {
+    $('stats').scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'center',
+    })
     return
   }
   const tabBtn = e.target.closest('[data-tab]')
@@ -473,17 +823,26 @@ document.addEventListener('click', (e) => {
     return
   }
   const stepBtn = e.target.closest('[data-step]')
-  if (stepBtn) return play(Number(stepBtn.dataset.step))
+  if (stepBtn) {
+    if (e.detail !== 0 && performance.now() < suppressStepClickUntil) {
+      suppressStepClickUntil = 0
+      return
+    }
+    return play(Number(stepBtn.dataset.step))
+  }
   const b = e.target.closest('[data-action]')
   if (!b) return
-  const focus = b.matches(':focus-visible')
+  const focus = b.matches(':focus-visible'),
+    hostId = b.parentElement?.id
   play(b.dataset.action)
-  if (focus)
-    (
-      document.querySelector(
-        '[data-action="' + b.dataset.action + '"]:enabled',
-      ) || map
+  if (focus) {
+    const sel = '[data-action="' + b.dataset.action + '"]:enabled'
+    ;(
+      (hostId && document.getElementById(hostId)?.querySelector(sel)) ||
+      document.querySelector(sel) ||
+      map
     ).focus({ preventScroll: true })
+  }
 })
 const dialog = document.querySelector('dialog')
 $('help').onclick = () => {
@@ -516,47 +875,28 @@ document.addEventListener('keydown', (e) => {
     dialog.open ||
     e.altKey ||
     e.ctrlKey ||
-    e.metaKey
+    e.metaKey ||
+    e.target.closest?.('input, textarea, select')
   )
     return
+  const lower = e.key.toLowerCase()
+  if (lower === 'm') {
+    e.preventDefault()
+    if (!e.repeat) toggleMinimap()
+    return
+  }
   const a =
-    keys[e.key.toLowerCase()] ??
+    keys[lower] ??
     (/^[0-9]$/.test(e.key) ? s.hotbar[(Number(e.key) + 9) % 10] : undefined)
   if (a !== undefined) {
     e.preventDefault()
     play(a)
   }
 })
+const openJournal = journal(() => s, persist)
 $('journal').onclick = () => {
   clearTimeout(timer)
-  const { tracking } = coast(s)
-  const pages = $('pages')
-  pages.replaceChildren()
-  function entry(tag, text) {
-    const row = document.createElement(tag)
-    row.textContent = text
-    pages.append(row)
-  }
-  entry('h3', s.custom ? 'Custom trial' : floors[s.depth])
-  entry('p', objective(s))
-  if (!s.custom) {
-    if (!s.end && !s.branch) entry('p', rumours[s.depth])
-    if (tracking != null && !s.end) {
-      entry('h3', 'Tracked favour · ' + people[tracking].name)
-      entry('p', task(s, tracking).goal)
-    }
-    entry('h3', 'Rescues · ' + s.rescues.length + ' / ' + missing.length)
-    missing.forEach((name, i) => {
-      const location = s.rescues.includes(i)
-        ? 'Safe'
-        : s.end
-          ? 'Lost'
-          : floors[4 * i + 1]
-      entry('p', name + ' · ' + location)
-    })
-  }
-  entry('small', 'Campaign seed ' + s.world)
-  $('book').showModal()
+  openJournal()
 }
 
 function current() {
@@ -648,6 +988,7 @@ function newGame(action = '', draft = '') {
   }
   checkpoint()
   render()
+  if (!s.created) creator.focus()
 }
 function hub() {
   const region = chapter(s)
@@ -691,7 +1032,9 @@ function hub() {
       ' turns</span><span>Seed ' +
       s.world +
       '</span></div><div class="end-actions">' +
-      (retry ? '<button id="retry" class="btn-primary">Retry floor</button>' : '') +
+      (retry
+        ? '<button id="retry" class="btn-primary">Retry floor</button>'
+        : '') +
       (unlocked(s)
         ? '<button data-story class="btn-primary">Decide the fate of the coast →</button>'
         : '') +
@@ -699,7 +1042,7 @@ function hub() {
     return
   }
   const choose = !s.started
-    ? '<div class="roles">' +
+    ? '<h3>Choose your calling</h3><div class="roles">' +
       Object.entries(roles)
         .map(
           ([name, help]) =>
@@ -753,7 +1096,7 @@ function hub() {
       ) +
       button(
         'Bounty',
-        `<div class="offer-top"><strong>Region Bounty</strong><span class="price-tag">${s.bounty < 0 ? 'Paid' : '35g'}</span></div><small>${s.bounty < 0 ? 'Bounty collected for this region' : s.bounty >= 8 ? 'Ready to collect · 8/8 slain' : `${s.bounty} / 8 monsters slain`}</small>`,
+        `<div class="offer-top"><strong>Region Bounty</strong><span class="price-tag">${s.bounty < 0 ? 'Paid' : '35g'}</span></div><small>${s.bounty < 0 ? 'Bounty collected for this region' : s.bounty >= 8 ? 'Collect bounty · 8/8 slain' : `${s.bounty} / 8 monsters slain`}</small>`,
         'Slay eight monsters in this region',
         s.bounty < 8,
         'offer-card',
@@ -819,7 +1162,9 @@ function hub() {
   $('hub').innerHTML =
     art +
     '<article class="town-body"><p class="town-lore">' +
-    (s.daily ? '<span class="mode-tag">Daily ' + s.daily + '</span> ' : '') +
+    (s.daily
+      ? '<span class="mode-tag">Daily ' + escapeHtml(s.daily) + '</span> '
+      : '') +
     (s.cycle ? '<span class="mode-tag">NG+' + s.cycle + '</span> ' : '') +
     (s.custom
       ? 'Custom trial. Collect the ember and reach the stairs.'
@@ -834,7 +1179,7 @@ function hub() {
     (unlocked(s)
       ? '<button type="button" class="btn-story-cta" data-story>Open Story ◆</button>'
       : '') +
-    (!s.started && !s.custom
+    (!s.started && !s.custom && !s.cycle
       ? '<button type="button" class="btn-subtle" data-edit-hero>Character creation</button>'
       : '') +
     button(
@@ -848,7 +1193,7 @@ function hub() {
       false,
       'btn-depart',
     ) +
-    '</div><div class="quarters-head"><h3>Town Quarters</h3><span class="coin-chip"><b>' +
+    '</div><div class="quarters-head"><h3>Town services</h3><span class="coin-chip"><b>' +
     s.gold +
     '</b> gold</span></div><nav class="quarter-tabs">' +
     tabs
@@ -859,7 +1204,7 @@ function hub() {
           '" aria-pressed="' +
           (tab === t) +
           '">' +
-          t +
+          ({ Merchant: 'Buy gear', Sage: 'Spells', Shrine: 'Curses' }[t] || t) +
           '</button>',
       )
       .join('') +
@@ -884,11 +1229,13 @@ render()
 try {
   await ready
   assetsReady = true
-  if (!s.town && !s.end && s.created) {
+  if (!s.town && !s.end) {
     draw(ctx, s)
     centre()
   }
 } catch (error) {
+  document.body.classList.remove('is-creating')
+  $('creator').hidden = true
   $('hub').hidden = false
   $('hub').textContent =
     'The campaign could not load. Refresh to retry, or choose New game to reset your save.'

@@ -1,7 +1,7 @@
 import { people, scenes, endings } from './story.mjs?v=5.4'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=5.7'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=6.3'
 import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.4'
-import { portraitCount } from './portraits.mjs?v=5.7'
+import { portraitCount } from './portraits.mjs?v=6.3'
 
 const limit = 2000000
 const safe = (ok) => {
@@ -340,6 +340,20 @@ export function validate(s) {
     safe(
       c.ally === -1 || (within(c.ally, people.length - 1) && c.bonds[c.ally]),
     )
+    for (const field of ['notes', 'arrivals']) {
+      const records = c[field]
+      if (records === undefined) continue
+      safe(records && typeof records === 'object' && !Array.isArray(records))
+      for (const [floor, value] of Object.entries(records)) {
+        safe(within(+floor, 11))
+        if (field === 'notes')
+          safe(
+            typeof value === 'string' &&
+              decodeURIComponent(value).length <= 200,
+          )
+        else safe(within(value, 1e10))
+      }
+    }
     if (c.ink !== undefined)
       safe(
         c.ink &&

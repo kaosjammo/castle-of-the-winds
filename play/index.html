@@ -1,163 +1,207 @@
 <!doctype html>
 <html lang="en-AU">
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
   <title>The Last Beacon</title>
   <link rel="manifest" href="manifest.webmanifest" /><link
     rel="icon"
     href="icon.svg"
   /><meta name="theme-color" content="#0b0d12" />
-  <link rel="stylesheet" href="style.css?v=5.7" />
-  <div id="creator" hidden></div>
+  <link rel="stylesheet" href="style.css?v=6.3" />
   <main>
-    <header class="topbar">
-      <div class="brand">
-        <span class="beacon-emblem" aria-hidden="true">
-          <svg viewBox="0 0 32 32">
-            <path
-              d="M16 3 19.5 10h-7L16 3Zm-3.2 8.5h6.4l1.8 14.5H11l1.8-14.5ZM8 27.5h16V29H8v-1.5Z"
-              fill="currentColor"
-            />
-            <circle cx="16" cy="7.5" r="2.2" fill="#fff2cc" />
-          </svg>
-        </span>
-        <div class="brand-text">
-          <h1>The Last Beacon</h1>
-          <span id="realm" class="realm-sub">Greyhaven</span>
+    <div id="creator" hidden></div>
+    <div id="gameShell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="beacon-emblem" aria-hidden="true">
+            <svg viewBox="0 0 32 32">
+              <path
+                d="M16 3 19.5 10h-7L16 3Zm-3.2 8.5h6.4l1.8 14.5H11l1.8-14.5ZM8 27.5h16V29H8v-1.5Z"
+                fill="currentColor"
+              />
+              <circle cx="16" cy="7.5" r="2.2" fill="#fff2cc" />
+            </svg>
+          </span>
+          <div class="brand-text">
+            <h1>The Last Beacon</h1>
+            <span id="realm" class="realm-sub">Greyhaven</span>
+          </div>
         </div>
+        <nav class="top-nav" aria-label="Game menus">
+          <button id="coast" class="nav-story">Living Coast</button
+          ><button id="journal">Journal</button
+          ><button id="tools">Adventure</button
+          ><button id="manage">Saves</button><button id="help">Guide</button
+          ><button id="sound" aria-pressed="false">Sound off</button
+          ><button id="reset">New game</button>
+        </nav>
+      </header>
+      <div class="layout">
+        <section class="stage">
+          <div class="line">
+            <div class="stage-title">
+              <h2 id="location"></h2>
+              <span id="goal" class="goal-pill"></span>
+            </div>
+            <div class="stage-meta">
+              <span id="turn" class="turn-pill"></span
+              ><button
+                id="returnTown"
+                class="btn-town"
+                data-action="Town"
+                hidden
+              >
+                Visit town
+              </button>
+            </div>
+          </div>
+          <div id="hub"><p class="loading-msg">Loading campaign…</p></div>
+          <div id="expedition" hidden>
+            <div id="travelVitals" aria-label="Hero vitals"></div>
+            <div id="viewport">
+              <canvas
+                id="map"
+                width="1840"
+                height="1200"
+                tabindex="0"
+                aria-label="Dungeon. Move with arrows or WASD. Walk into enemies to attack."
+              ></canvas>
+            </div>
+            <div id="inspect">Entering the vault…</div>
+            <div id="directions">
+              <button id="zoom" aria-pressed="false">Zoom</button>
+              <button aria-label="West" data-step="-1">←</button
+              ><button aria-label="North" data-step="-23">↑</button
+              ><button aria-label="South" data-step="23">↓</button
+              ><button aria-label="East" data-step="1">→</button>
+            </div>
+            <div id="actions"></div>
+          </div>
+          <div id="log" role="status" aria-label="Expedition chronicle"></div>
+        </section>
+        <aside class="sheet" aria-label="Character sheet">
+          <div id="hero"></div>
+          <div id="profile"></div>
+          <div id="wallet"></div>
+          <div id="minimapBox" hidden>
+            <div class="minimap-head">
+              <h3>Map</h3>
+              <span id="minimapStats"></span>
+              <button
+                id="minimapToggle"
+                type="button"
+                aria-expanded="true"
+                aria-controls="minimapBody"
+                aria-label="Hide minimap"
+                title="Toggle minimap (M)"
+              >
+                Hide
+              </button>
+            </div>
+            <div id="minimapBody">
+              <canvas
+                id="minimap"
+                width="460"
+                height="300"
+                role="img"
+                aria-label="Floor minimap. Click an explored tile to walk there."
+              ></canvas>
+              <div class="minimap-key" aria-hidden="true">
+                <span><i class="mk-hero"></i>You</span>
+                <span><i class="mk-foe"></i>Foe</span>
+                <span><i class="mk-exit"></i>Exit</span>
+                <span><i class="mk-loot"></i>Loot</span>
+                <span><i class="mk-clue"></i>Clue</span>
+              </div>
+            </div>
+          </div>
+          <div id="stats"></div>
+          <h3>Equipment</h3>
+          <div id="gear"></div>
+          <h3>Backpack</h3>
+          <div id="load"></div>
+          <div id="pack"></div>
+        </aside>
       </div>
-      <nav class="top-nav" aria-label="Game menus">
-        <button id="coast" class="nav-story">Living Coast</button
-        ><button id="tools">Adventure</button><button id="journal">Journal</button
-        ><button id="manage">Saves</button><button id="help">Guide</button
-        ><button id="sound" aria-pressed="false">Sound off</button
-        ><button id="reset">New game</button>
-      </nav>
-    </header>
-    <div class="layout">
-      <section class="stage">
-        <div class="line">
-          <div class="stage-title">
-            <h2 id="location"></h2>
-            <span id="goal" class="goal-pill"></span>
-          </div>
-          <span id="turn" class="turn-pill"></span>
-        </div>
-        <div id="hub"><p class="loading-msg">Loading campaign…</p></div>
-        <div id="expedition" hidden>
-          <div id="viewport">
-            <canvas
-              id="map"
-              width="1840"
-              height="1200"
-              tabindex="0"
-              aria-label="Dungeon. Move with arrows or WASD. Walk into enemies to attack."
-            ></canvas>
-          </div>
-          <div id="inspect">Entering the vault…</div>
-          <div id="directions">
-            <button id="zoom">Zoom</button>
-            <button aria-label="West" data-step="-1">←</button
-            ><button aria-label="North" data-step="-23">↑</button
-            ><button aria-label="South" data-step="23">↓</button
-            ><button aria-label="East" data-step="1">→</button>
-          </div>
-          <div id="actions"></div>
-        </div>
-        <div id="log" role="status" aria-label="Expedition chronicle"></div>
-      </section>
-      <aside class="sheet" aria-label="Character sheet">
-        <div id="hero"></div>
-        <div id="profile"></div>
-        <div id="wallet"></div>
-        <div id="stats"></div>
-        <h3>Equipment</h3>
-        <div id="gear"></div>
-        <h3>Backpack</h3>
-        <div id="load"></div>
-        <div id="pack"></div>
-      </aside>
+      <footer class="statusbar">
+        <span id="save"></span>
+        <span class="status-sep" aria-hidden="true">·</span>
+        <span id="offline"></span>
+        <a
+          class="status-link"
+          href="https://github.com/kaosjammo/castle-of-the-winds"
+          >GitHub ↗</a
+        >
+      </footer>
     </div>
-    <footer class="statusbar">
-      <span id="save"></span>
-      <span class="status-sep" aria-hidden="true">·</span>
-      <span id="offline"></span>
-      <a
-        class="status-link"
-        href="https://github.com/kaosjammo/castle-of-the-winds"
-        >GitHub ↗</a
-      >
-    </footer>
   </main>
-  <dialog id="guide">
+  <dialog id="helpBook">
     <form method="dialog">
-      <div class="dialog-head">
+      <div class="dlg-head">
         <h2>Into the Keep</h2>
         <button class="close" aria-label="Close">✕</button>
       </div>
-      <div class="dialog-body">
-        <p>
-          Forge your Warden at the start of each campaign, or open
-          <strong>Edit hero</strong> before leaving Greyhaven. Use
-          <strong>Adventure → Atlas</strong> to revisit explored floors and
-          <strong>Magic</strong> to prepare spells. <strong>Saves</strong> holds
-          named snapshots, downloads and portable restore codes.
-        </p>
-        <p>
-          Open <strong>Story</strong> to make a decision or catch up later. In
-          town, <strong>Living Coast</strong> lets you meet residents, grow food
-          and follow the calendar. Friendship and romance are optional. Look in
-          Saves to revisit a decision.
-        </p>
-        <p>
-          Cross twelve floors from Greyhaven to the Drowned Keep. Follow the
-          objective above the map. Gold borders mark hunted enemies, red spikes
-          are traps and the Atlas lets you revisit earlier floors from town.
-          Reach the final torch after defeating the king.
-        </p>
-        <p>
-          Visit town when enemies are more than three steps away. The inn offers
-          one free rest per floor. Buy spells from the sage. Identify sealed
-          gear before wearing it or risk a curse that locks the slot and costs
-          two armour. The shrine and Purify lift known curses.
-        </p>
-        <p>
-          Move with arrow keys, WASD or a tap. Walk into enemies to attack.
-          Travel slows to one step near enemies. Step onto treasure to collect
-          it.
-        </p>
-        <p>
-          Use 1–9 and 0 to cast prepared spells. Fire bolt targets the nearest
-          visible foe within five steps. Hoarfrost hits all visible foes within
-          three steps and freezes them. Mend heals and cures venom. Ward reduces
-          damage for five turns. Space waits and restores one mana.
-        </p>
-        <p>
-          Spend attribute points with +. Strength improves attacks, intelligence
-          raises mana and spell power, constitution raises health, and dexterity
-          increases critical hits. Select a pack item to equip it or a worn item
-          to remove it. Gear changes are free.
-        </p>
-      </div>
-      <div class="dialog-foot">
-        <button class="btn-primary">Return to the vault</button>
-      </div>
+      <h3>Getting started</h3>
+      <p>
+        Forge your Warden at the start of each campaign, or choose
+        <strong>Edit hero</strong> before leaving Greyhaven. Use
+        <strong>Adventure → Atlas</strong> to revisit explored floors and
+        <strong>Magic</strong> to prepare spells. <strong>Saves</strong> holds
+        named snapshots, downloads and portable restore codes.
+      </p>
+      <p>
+        Open <strong>Story</strong> to make a decision or catch up later. In
+        town, <strong>Living Coast</strong> lets you meet residents, grow food
+        and follow the calendar. Friendship and romance are optional. Look in
+        Saves to revisit a decision.
+      </p>
+      <p>
+        Cross twelve floors from Greyhaven to the Drowned Keep. Follow the
+        objective above the map. Gold borders mark hunted enemies, red spikes
+        are traps and the Atlas lets you revisit earlier floors from town. Reach
+        the final torch after defeating the king.
+      </p>
+      <p>
+        Visit town when enemies are more than three steps away. The inn offers
+        one free rest per floor. Buy spells from the sage. Identify sealed gear
+        before wearing it or risk a curse that locks the slot and costs two
+        armour. The shrine and Purify lift known curses.
+      </p>
+      <h3>Movement and combat</h3>
+      <p>
+        Move with arrows, WASD, a tap, a swipe or the direction pad. Hold a tile
+        on touch screens to inspect it. Walk into enemies to attack. Travel
+        slows to one step near enemies. Step onto treasure to collect it. The
+        sidebar minimap charts explored rooms; click an explored tile to walk
+        there or press M to hide it.
+      </p>
+      <p>
+        Use 1–9 and 0 to cast learned spells. Fire bolt targets the nearest
+        visible foe within five steps. Hoarfrost hits all visible foes within
+        three steps and freezes them. Mend heals and cures venom. Ward reduces
+        damage for five turns. Space waits and restores one mana.
+      </p>
+      <h3>Gear and attributes</h3>
+      <p>
+        Spend points with +. Strength improves attacks, intelligence raises mana
+        and spell power, constitution raises health, and dexterity increases
+        critical hits. Select a pack item to equip it or a worn item to remove
+        it. Gear changes are free.
+      </p>
+      <button class="btn-primary">Back to the game</button>
     </form>
   </dialog>
-  <dialog id="book">
-    <form method="dialog">
-      <div class="dialog-head">
-        <h2>Expedition Journal</h2>
-        <button class="close" aria-label="Close">✕</button>
-      </div>
-      <div id="pages" class="dialog-body"></div>
-      <div class="dialog-foot">
-        <button class="btn-primary">Close journal</button>
-      </div>
-    </form>
+  <dialog id="book" aria-label="Adventurer’s journal">
+    <form method="dialog"><button class="close">Close journal</button></form>
+    <h2>Field journal</h2>
+    <div id="pages"></div>
+    <nav id="leaves" aria-label="Journal pages"></nav>
   </dialog>
   <dialog id="saves">
-    <div class="dialog-head">
+    <div class="dlg-head">
       <h2>Save States</h2>
       <form method="dialog">
         <button class="close" aria-label="Close">✕</button>
@@ -172,33 +216,37 @@
         aria-label="Save name"
       /><button id="snapshot" class="btn-primary">Save now</button>
     </div>
-    <h3>Take your game with you</h3>
-    <div class="options">
-      <button id="download">Download backup</button
-      ><button id="copyCode">Copy restore code</button>
-    </div>
-    <p>
-      <small
-        >Each backup includes the active expedition and its floor checkpoint.
-        Codes contain the full save. Keep the entire string.</small
-      >
-    </p>
-    <label class="file-pick"
-      >Import a backup
-      <input type="file" id="upload" accept=".json,application/json"
-    /></label>
-    <textarea
-      id="restoreCode"
-      rows="3"
-      placeholder="Paste an LB1- code here"
-      aria-label="Restore code"
-    ></textarea>
-    <button id="importCode">Restore from code</button>
+    <details id="transfer">
+      <summary>Download, import or use a restore code</summary>
+      <h3>Export this game</h3>
+      <div class="options">
+        <button id="download">Download backup</button
+        ><button id="copyCode">Copy restore code</button>
+      </div>
+      <p>
+        <small
+          >Each backup includes the active expedition and its floor checkpoint.
+          Codes contain the full save. Keep the entire string.</small
+        >
+      </p>
+      <h3>Restore a game</h3>
+      <label class="file-pick"
+        >Import a backup
+        <input type="file" id="upload" accept=".json,application/json"
+      /></label>
+      <textarea
+        id="restoreCode"
+        rows="3"
+        placeholder="Paste an LB1- code here"
+        aria-label="Restore code"
+      ></textarea>
+      <button id="importCode">Restore from code</button>
+    </details>
     <h3>Saved on this device</h3>
     <div id="slots"></div>
   </dialog>
   <dialog id="adventure">
-    <div class="dialog-head">
+    <div class="dlg-head">
       <h2>Adventure</h2>
       <form method="dialog">
         <button class="close" aria-label="Close">✕</button>
@@ -213,5 +261,5 @@
     <h2>The Living Coast</h2>
     <div id="lifeBody"></div>
   </dialog>
-  <script type="module" src="ui.js?v=5.7"></script>
+  <script type="module" src="ui.js?v=6.3"></script>
 </html>

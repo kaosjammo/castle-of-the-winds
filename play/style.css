@@ -43,6 +43,12 @@ body {
 }
 
 body.is-creating main {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+
+body.is-creating #gameShell {
   display: none;
 }
 
@@ -113,6 +119,11 @@ a,
   font: 12.5px/1.4 var(--font-ui);
 }
 
+small {
+  display: block;
+  font-size: 12px;
+}
+
 a {
   color: var(--gold);
   text-decoration: none;
@@ -120,6 +131,17 @@ a {
 a:hover {
   color: var(--gold-bright);
   text-decoration: underline;
+}
+
+a,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+summary {
+  color: var(--gold);
+  cursor: pointer;
 }
 
 [hidden] {
@@ -136,6 +158,8 @@ button {
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-btn);
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   transition:
     border-color 0.14s ease,
     background 0.14s ease,
@@ -156,9 +180,11 @@ button:hover:enabled {
 
 button:active:enabled {
   transform: translateY(1px);
+  border-color: var(--gold);
 }
 
 button:focus-visible,
+summary:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -244,7 +270,7 @@ select {
   border-radius: var(--radius-sm);
   background: #0c0e13;
   color: var(--text);
-  font: 14px/1.4 var(--font-ui);
+  font: 16px system-ui;
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
 }
 
@@ -671,7 +697,6 @@ textarea {
 }
 
 .attr-info small {
-  display: block;
   font-size: 11px;
   color: var(--muted);
 }
@@ -718,7 +743,6 @@ textarea {
 }
 
 .derived-strip small {
-  display: block;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -846,7 +870,8 @@ main {
   border-color: rgba(223, 184, 113, 0.45);
 }
 
-.nav-story.has-story {
+.nav-story.has-story,
+.nav-story.pending {
   background: linear-gradient(180deg, #5a3a18 0%, #37220d 100%);
   border-color: var(--gold-bright);
   color: #fff2ce;
@@ -886,10 +911,11 @@ section.stage {
   border-bottom: 1px solid rgba(122, 99, 64, 0.42);
 }
 
-.stage-title {
+.stage-title,
+.stage-meta {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -912,6 +938,11 @@ section.stage {
   border-radius: 4px;
 }
 
+/* Compact Mobile Vitals */
+#travelVitals {
+  display: none;
+}
+
 /* Dungeon Viewport */
 #viewport {
   overflow: hidden;
@@ -931,7 +962,10 @@ section.stage {
   display: block;
   width: 100%;
   cursor: crosshair;
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #inspect {
@@ -943,13 +977,30 @@ section.stage {
   font: 12.5px/1.4 var(--font-ui);
 }
 
+#inspect.pinned {
+  color: #ffe2a3;
+  background: #1d1810;
+}
+
 /* Spell & Action Hotbar */
 #actions {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
-  gap: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 8px;
   background: #0f1218;
+}
+
+.castbar,
+.utility {
+  display: grid;
+  flex: 1 1 320px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.castbar:empty {
+  display: none;
 }
 
 .act-btn {
@@ -959,9 +1010,21 @@ section.stage {
   align-items: center;
   justify-content: center;
   gap: 1px;
-  padding: 8px 6px 7px;
-  min-height: 48px;
+  padding: 13px 6px 7px;
+  min-height: 52px;
   text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.act-spell {
+  background: linear-gradient(180deg, #1b2837 0%, #121a24 100%);
+  border-color: #3d5268;
+}
+
+.act-spell:hover:enabled {
+  background: linear-gradient(180deg, #253d56 0%, #19293b 100%);
+  border-color: #82b2de;
 }
 
 .act-btn kbd {
@@ -1003,11 +1066,16 @@ section.stage {
 #log {
   border-top: 1px solid rgba(112, 92, 62, 0.4);
   padding: 8px 14px;
-  height: 102px;
+  height: auto;
+  max-height: 98px;
   overflow: auto;
   background: linear-gradient(180deg, #0b0d11 0%, #0f1116 100%);
   font: 13px/1.45 var(--font-ui);
   color: var(--muted);
+}
+
+#log:empty {
+  display: none;
 }
 
 #log div {
@@ -1097,6 +1165,11 @@ article.end-card {
 
 .roles strong {
   font: 600 14px/1.2 var(--font-display);
+  color: var(--gold-bright);
+}
+
+.roles button[aria-pressed='true'] strong::before {
+  content: '✓ ';
   color: var(--gold-bright);
 }
 
@@ -1235,7 +1308,7 @@ nav.quarter-tabs button {
 }
 
 /* ============================================================
-   RIGHT SIDEBAR — CHARACTER SHEET
+   RIGHT SIDEBAR — CHARACTER SHEET & MINIMAP
    ============================================================ */
 aside.sheet {
   padding: 14px;
@@ -1391,6 +1464,106 @@ aside.sheet {
   border-color: var(--edge);
 }
 
+/* Interactive Fog-Aware Minimap */
+#minimapBox {
+  margin: 10px 0 4px;
+}
+
+.minimap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.minimap-head h3 {
+  margin: 0;
+  flex: 1;
+}
+
+#minimapStats {
+  color: var(--muted);
+  font: 11.5px/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#minimapToggle {
+  padding: 3px 8px;
+  font: 11.5px/1.2 var(--font-ui);
+}
+
+#minimap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 23 / 15;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: #080a0e;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+
+.minimap-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 5px;
+  color: var(--muted);
+  font: 11px/1.3 var(--font-ui);
+}
+
+.minimap-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.minimap-key i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+.mk-hero {
+  border-radius: 50%;
+  background: #fff5d6;
+  box-shadow: 0 0 0 1.5px #f6d17b;
+}
+
+.mk-foe {
+  border-radius: 50%;
+  background: #e84d3d;
+}
+
+.mk-exit {
+  background: #ffe282;
+  clip-path: polygon(
+    0 67%,
+    33% 67%,
+    33% 33%,
+    67% 33%,
+    67% 0,
+    100% 0,
+    100% 100%,
+    0 100%
+  );
+}
+
+.mk-loot {
+  background: #e5c167;
+  width: 7px;
+  height: 7px;
+}
+
+.mk-clue {
+  border: 1.5px solid #ffe09a;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+}
+
 /* Attributes & Combat Readout */
 #stats {
   display: grid;
@@ -1470,6 +1643,7 @@ aside.sheet {
 }
 
 .combat-readout small {
+  display: inline;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -1515,7 +1689,6 @@ aside.sheet {
 }
 
 .slot-label {
-  display: block;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -1644,6 +1817,7 @@ dialog {
   color: var(--text);
   font-size: 16px;
   padding: 18px 20px;
+  overscroll-behavior: contain;
 }
 
 dialog::backdrop {
@@ -1651,39 +1825,27 @@ dialog::backdrop {
   backdrop-filter: blur(5px);
 }
 
-.dialog-head {
+.dlg-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 12px;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #14171f;
+  padding: 12px 0 10px;
+  margin: -12px 0 10px;
   border-bottom: 1px solid rgba(138, 111, 70, 0.4);
 }
 
-.dialog-head h2 {
+.dlg-head h2 {
   font-size: 21px;
   color: var(--gold-bright);
 }
 
-.dialog-body {
-  max-height: 62dvh;
-  overflow: auto;
-  padding-right: 4px;
-}
-
-.dialog-body p {
-  margin: 0 0 11px;
-  line-height: 1.52;
-  max-width: 68ch;
-}
-
-.dialog-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 12px;
-  margin-top: 12px;
-  border-top: 1px solid rgba(138, 111, 70, 0.32);
+.dlg-head .close {
+  float: none;
 }
 
 .close {
@@ -1692,15 +1854,36 @@ dialog::backdrop {
   font-size: 13px;
 }
 
-.dialog-head .close {
-  float: none;
+#helpBook {
+  width: 640px;
+  max-width: 94vw;
+  max-height: 90dvh;
+  line-height: 1.55;
+}
+
+#helpBook h3 {
+  margin-top: 1.3em;
+}
+
+#helpBook p {
+  margin: 8px 0;
+  max-width: 68ch;
+}
+
+#helpBook form > button:last-child {
+  margin-top: 12px;
 }
 
 #saves,
 #adventure {
-  width: min(720px, 95vw);
+  width: min(740px, 95vw);
   max-width: 95vw;
   max-height: 90dvh;
+}
+
+#adventure {
+  width: min(920px, 96vw);
+  max-width: 96vw;
 }
 
 .options {
@@ -1708,6 +1891,17 @@ dialog::backdrop {
   flex-wrap: wrap;
   gap: 6px;
   margin: 7px 0;
+}
+
+#saves input#slotName {
+  flex: 1;
+  min-width: 0;
+}
+
+#transfer {
+  margin: 18px 0;
+  border-block: 1px solid rgba(138, 111, 70, 0.35);
+  padding: 12px 0;
 }
 
 .file-pick {
@@ -1725,15 +1919,54 @@ dialog::backdrop {
   overflow-wrap: anywhere;
 }
 
+#slots strong {
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+#slots small {
+  margin: 4px 0;
+}
+
 #slots button {
   font-size: 13px;
   margin: 5px 4px 0 0;
+}
+
+#slots button:first-of-type {
+  background: linear-gradient(180deg, #4b3921 0%, #2c2112 100%);
+  border-color: #b99861;
+  color: var(--gold-bright);
+}
+
+#slots button:last-child,
+[data-life='split'],
+[data-life='argue'] {
+  color: #efa59a;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 #saveStatus,
 #feedback {
   color: var(--gold-bright);
   font: 500 13.5px/1.4 var(--font-ui);
+}
+
+#feedback {
+  position: sticky;
+  top: 56px;
+  background: #221d16;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid rgba(168, 134, 82, 0.35);
+  z-index: 2;
+}
+
+#feedback:empty {
+  display: none;
 }
 
 #sections {
@@ -1751,6 +1984,7 @@ dialog::backdrop {
 
 #detail {
   font-size: 15px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
@@ -1772,7 +2006,7 @@ dialog::backdrop {
 
 #detail .bagrow {
   width: 100%;
-  padding: 7px 6px;
+  padding: 9px 6px;
   border-bottom: 1px solid rgba(105, 86, 58, 0.32);
 }
 
@@ -1782,11 +2016,44 @@ dialog::backdrop {
   margin-left: 4px;
 }
 
+#detail
+  button:is(
+    [data-do^='Portrait:'],
+    [data-do^='Background:'],
+    [data-do^='Mode:']
+  ):disabled {
+  opacity: 1;
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, #43341f 0%, #261d11 100%);
+  color: #ffe6af;
+}
+
+#detail .options:has([data-do^='Portrait:']) {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+#detail [data-do^='Portrait:'] {
+  padding: 5px;
+  min-width: 0;
+  text-align: center;
+}
+
+#detail .options:has([data-do^='Background:']) button {
+  flex: 1 1 140px;
+}
+
+#heroName {
+  width: min(190px, 44vw);
+  margin-right: 6px;
+}
+
 .face {
   display: block;
   margin: 0 auto 4px;
-  width: 66px;
-  height: 66px;
+  width: min(70px, 100%);
+  height: auto;
+  aspect-ratio: 1;
   border-radius: 4px;
   background: url(beasts.png) no-repeat;
   background-size: 400%;
@@ -1796,6 +2063,41 @@ dialog::backdrop {
 .face.portrait-mini {
   background-image: url(portraits.png);
   background-size: 500% 200%;
+}
+
+@media (min-width: 760px) {
+  #adventure[open] {
+    display: grid;
+    grid-template-columns: 158px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 12px 22px;
+  }
+  #adventure .dlg-head {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+  #sections {
+    grid-area: 2 / 1;
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    margin: 0;
+    position: sticky;
+    top: 58px;
+  }
+  #sections button {
+    flex: none;
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 14px;
+    border-left: 3px solid transparent;
+  }
+  #sections button[aria-pressed='true'] {
+    border-left-color: var(--gold-bright);
+  }
+  #detail {
+    grid-area: 2 / 2;
+  }
 }
 
 .land {
@@ -1812,19 +2114,21 @@ dialog::backdrop {
   background: rgba(14, 13, 10, 0.9);
   color: #ffe4b3;
   transform: translate(-50%, -50%);
-  padding: 4px 8px;
+  padding: 5px 8px;
+  min-height: 36px;
+  white-space: nowrap;
   font-size: clamp(12px, 1.8vw, 15px);
 }
 .land button:nth-child(1) {
-  left: 16%;
-  top: 73%;
+  left: 20%;
+  top: 74%;
 }
 .land button:nth-child(2) {
   left: 50%;
   top: 26%;
 }
 .land button:nth-child(3) {
-  left: 83%;
+  left: 79%;
   top: 48%;
 }
 .land button:nth-child(4) {
@@ -1832,8 +2136,8 @@ dialog::backdrop {
   top: 48%;
 }
 .land button:nth-child(5) {
-  left: 77%;
-  top: 86%;
+  left: 75%;
+  top: 84%;
 }
 .land button:nth-child(5)[data-do='Branch'] {
   border-color: gold;
@@ -1868,6 +2172,16 @@ dialog::backdrop {
   to {
     left: 99%;
   }
+}
+
+.editor-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 12px 0;
+}
+
+.editor-wrap #editor {
+  margin: 0;
 }
 
 #editor {
@@ -1910,6 +2224,143 @@ dialog::backdrop {
 }
 
 /* ============================================================
+   BOUND FIELD JOURNAL (#book)
+   ============================================================ */
+#book {
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  background: #231a13;
+  padding: 14px;
+  border: 3px double #a88752;
+}
+
+#book > h2 {
+  padding: 4px 8px 12px;
+  font-size: 23px;
+}
+
+#pages {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  clear: both;
+  box-shadow: 0 4px 10px rgba(9, 5, 0, 0.65);
+}
+
+#pages article {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 36px);
+  overflow-wrap: anywhere;
+  color: #3b2b19;
+  background: linear-gradient(
+    95deg,
+    #bf9c65,
+    #eed8aa 6%,
+    #f1dfba 78%,
+    #c6aa79 97%,
+    #97713e
+  );
+  border: 1px solid #967a50;
+  border-radius: 3px 9px 9px 3px;
+}
+
+#pages article + article {
+  background: linear-gradient(90deg, #967741, #ead2a3 7%, #f3e0bb 90%, #c6a671);
+  border-radius: 9px 3px 3px 9px;
+}
+
+#pages :is(h2, h3, em, small) {
+  color: #6b391c;
+}
+
+#pages h2 {
+  font: normal 28px/1.2 var(--font-display);
+  margin: 10px 0 20px;
+}
+
+#pages h3 {
+  font-family: var(--font-display);
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 19px;
+  margin: 18px 0 8px;
+}
+
+#pages h3::after {
+  background: #ae8c53;
+  height: 1px;
+}
+
+#pages article:first-child p {
+  font: italic 18px/1.55 var(--font-display);
+  margin: 0 0 14px;
+}
+
+#pages article:first-child p:first-of-type::first-letter {
+  float: left;
+  font: 40px/1 var(--font-display);
+  color: #883b23;
+  padding: 4px 5px 0 0;
+}
+
+#pages em {
+  display: block;
+  text-align: right;
+  font-size: 20px;
+}
+
+#pages small {
+  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+
+#pages textarea {
+  background: repeating-linear-gradient(
+    transparent 0 26px,
+    rgba(158, 128, 88, 0.4) 26px 27px
+  );
+  border: 0;
+  border-left: 2px solid #9b674c;
+  border-radius: 0;
+  box-shadow: none;
+  color: #233e52;
+  font: italic 17px/27px var(--font-display);
+  padding: 0 8px;
+  margin: 22px 0 10px;
+}
+
+#pages textarea::placeholder {
+  color: #705b43;
+}
+
+#pages textarea:focus {
+  outline: 1px solid #7e572f;
+}
+
+#pages .sketch {
+  margin: 18px auto 0;
+  width: 72%;
+  color: #744921;
+  opacity: 0.8;
+}
+
+#pages .sketch svg {
+  display: block;
+  width: 100%;
+}
+
+#leaves {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 12px 0 0;
+  gap: 6px;
+}
+
+#leaves button {
+  flex: 1 0 auto;
+}
+
+/* ============================================================
    THE LIVING COAST DIALOG
    ============================================================ */
 #life {
@@ -1930,6 +2381,13 @@ dialog::backdrop {
   flex: 1 0 auto;
 }
 
+#life nav button:disabled {
+  opacity: 1;
+  color: var(--gold-bright);
+  background: linear-gradient(180deg, #3c2f1d 0%, #241b11 100%);
+  border-color: var(--gold);
+}
+
 #life button {
   margin: 2px;
   font-size: 14px;
@@ -1939,6 +2397,35 @@ dialog::backdrop {
   white-space: pre-line;
   line-height: 1.55;
   font-size: 17px;
+}
+
+#life .directory {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+
+#life .directory button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+  padding: 6px;
+}
+
+#life .directory .person {
+  width: 54px;
+}
+
+#life .directory span {
+  color: #f9d799;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+#life .directory small {
+  font-size: 11.5px;
 }
 
 #life .scene,
@@ -1970,6 +2457,20 @@ dialog::backdrop {
   margin: 12px 0;
 }
 
+#life .speaker + p {
+  border-left: 2px solid #a47d44;
+  padding-left: 16px;
+  font-style: italic;
+}
+
+#life .speaker ~ button {
+  min-height: 40px;
+}
+
+#life .speaker ~ small {
+  margin-bottom: 12px;
+}
+
 .hearts {
   color: #ed947d;
   overflow-wrap: anywhere;
@@ -1990,6 +2491,18 @@ dialog::backdrop {
 
 #life .notice {
   color: var(--gold-bright);
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: rgba(58, 44, 22, 0.65);
+  border: 1px solid rgba(217, 178, 108, 0.35);
+}
+
+#life button[data-life^='inspect:'],
+#life button[data-life^='visitSite:'],
+#life button[data-life^='deliver:'],
+#life button[data-life^='track:'] {
+  border-color: #d9ae68;
+  color: #ffdf9f;
 }
 
 #life .scene {
@@ -2039,10 +2552,6 @@ dialog::backdrop {
 #life .speaker .person {
   border: 1px solid #b69562;
   box-shadow: 0 6px 16px #0009;
-}
-
-#life .speaker small {
-  display: block;
 }
 
 #life .speaker h2 {
@@ -2294,12 +2803,44 @@ dialog::backdrop {
   .layout {
     grid-template-columns: 1fr;
   }
-  #hero {
+  #hero,
+  #minimapBox {
     max-width: 440px;
   }
   #gear,
   #pack {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 940px), (pointer: coarse) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+@media (max-width: 940px) {
+  #travelVitals {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #0d1016;
+    border-bottom: 1px solid rgba(112, 92, 62, 0.35);
+  }
+  #travelVitals .bar {
+    flex: 1;
+    margin: 0;
+    min-width: 0;
+  }
+  #travelVitals #jumpStats {
+    flex: none;
+    padding: 4px 10px;
+    min-height: 34px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    color: var(--gold-bright);
+    border-color: var(--gold);
   }
 }
 
@@ -2335,6 +2876,26 @@ dialog::backdrop {
   #life .answers button {
     font-size: 16px;
     padding: 9px 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  #pages {
+    grid-template-columns: 1fr;
+  }
+  #pages article,
+  #pages article + article {
+    background: #efdbb3;
+    border-radius: 0;
+    padding: 17px;
+  }
+  #leaves {
+    position: sticky;
+    bottom: 0;
+    background: #231a13;
+  }
+  #book {
+    padding: 8px;
   }
 }
 
@@ -2398,6 +2959,7 @@ dialog::backdrop {
     flex: 1 0 auto;
     font-size: 12px;
     padding: 6px 7px;
+    min-height: 40px;
   }
   #gear,
   #pack {
@@ -2409,11 +2971,8 @@ dialog::backdrop {
   .roles {
     grid-template-columns: 1fr;
   }
-  #actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
   #log {
-    height: 82px;
+    max-height: 76px;
   }
   aside.sheet {
     padding: 10px;
@@ -2427,9 +2986,43 @@ dialog::backdrop {
   .departure button {
     flex: 1 1 auto;
   }
+  #detail .options:has([data-do^='Portrait:']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #pages .sketch {
+    width: 48%;
+    margin-top: 0;
+  }
+  #life .directory {
+    grid-template-columns: 1fr 1fr;
+  }
+  #life .directory button {
+    padding: 4px;
+    gap: 5px;
+  }
+  #life .directory span {
+    font-size: 14px;
+  }
+  #life .directory .person {
+    width: 36px;
+  }
+  #life .directory small {
+    font-size: 11px;
+  }
 }
 
 @media (max-width: 620px), (pointer: coarse) {
+  main {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(4px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+  #viewport.zoomed {
+    width: 100%;
+    aspect-ratio: 1.48;
+  }
   #directions {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -2439,23 +3032,100 @@ dialog::backdrop {
   }
   #directions button {
     font-size: 20px;
-    min-height: 44px;
+    min-height: 48px;
+    user-select: none;
+    -webkit-user-select: none;
   }
   #directions #zoom {
-    font-size: 13.5px;
+    font-size: 14px;
+  }
+  .act-btn {
+    padding: 8px 4px 7px;
+  }
+  .act-btn kbd {
+    display: none;
   }
   .stat-up {
-    width: 32px;
-    height: 32px;
+    width: 38px;
+    height: 38px;
+  }
+  #detail .bagrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bagrow button {
+    min-height: 40px;
+    padding: 6px 10px;
+    margin-left: 0;
+    font-size: 13.5px;
+  }
+  #slots button,
+  #returnTown,
+  #minimapToggle,
+  #detail .options > button {
+    min-height: 40px;
+  }
+  #minimapToggle {
+    padding: 6px 10px;
+  }
+  #saves,
+  #adventure {
+    padding-top: 0;
+    max-height: 92dvh;
+  }
+  #saves .dlg-head,
+  #adventure .dlg-head {
+    margin: 0 0 8px;
+    padding: 12px 0 8px;
+  }
+  #feedback {
+    top: 52px;
+  }
+  #life {
+    max-height: 92dvh;
+  }
+  #life:not(.reading) {
+    padding: 12px;
+  }
+  #life:not(.reading) button {
+    min-height: 40px;
+    padding: 7px 9px;
+  }
+  #life:not(.reading) .close {
+    min-height: 40px;
+  }
+  #life:not(.reading) #listenScore {
+    float: right;
+    margin-right: 6px;
+  }
+  #life .streets button {
+    min-height: 44px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  .editor-wrap {
+    border: 1px solid #3c3224;
+  }
+  #editor {
+    grid-template-columns: repeat(23, minmax(24px, 1fr));
+    min-width: 552px;
+  }
+  #editor button {
+    min-height: 24px;
+    font-size: 13px;
+  }
+  #helpBook form > button:last-child {
+    min-height: 44px;
+    width: 100%;
+    margin-top: 8px;
   }
 }
 
 @media (max-width: 540px) {
   .portrait-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #life {
-    padding: 12px;
   }
   #life h2 {
     font-size: 19px;
@@ -2475,9 +3145,6 @@ dialog::backdrop {
   #life .postcard {
     aspect-ratio: 2.1;
   }
-  #life #listenScore {
-    float: none;
-  }
   #life .decision .scene {
     height: clamp(76px, calc(100dvh - 680px), 145px);
   }
@@ -2487,5 +3154,45 @@ dialog::backdrop {
   #life .passage p {
     line-height: 1.38;
     margin-bottom: 14px;
+  }
+}
+
+@media (max-height: 700px) and (max-width: 620px) {
+  #viewport.zoomed {
+    aspect-ratio: auto;
+    height: 31dvh;
+  }
+  #directions {
+    padding-top: 4px;
+  }
+  #directions button {
+    min-height: 44px;
+  }
+  #actions {
+    padding: 5px;
+  }
+  #actions button {
+    min-height: 44px;
+  }
+  #log {
+    max-height: 52px;
+    padding: 5px 10px;
+  }
+}
+
+@media (max-width: 370px) {
+  #life:not(.reading) h2 {
+    clear: both;
+    padding-top: 4px;
+  }
+}
+
+@media (max-height: 500px) and (pointer: coarse) {
+  #viewport.zoomed {
+    aspect-ratio: auto;
+    height: 44dvh;
+  }
+  #viewport.zoomed #map {
+    width: 135%;
   }
 }
