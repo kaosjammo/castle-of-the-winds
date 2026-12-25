@@ -1,5 +1,5 @@
 const prefix = 'last-beacon-static-'
-const version = prefix + '6.6'
+const version = prefix + '6.7'
 const assets = [
   './',
   'prompts.mjs?v=6.5',
@@ -23,8 +23,8 @@ const assets = [
   'abyss.mp3',
   'lens.mp3',
   'index.html',
-  'style.css?v=6.5',
-  'ui.js?v=6.6',
+  'style.css?v=6.7',
+  'ui.js?v=6.7',
   'creation.js?v=6.6',
   'portraits.mjs?v=6.6',
   'minimap.mjs?v=6.6',
