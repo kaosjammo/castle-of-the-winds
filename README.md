@@ -42,7 +42,7 @@ The main campaign has twelve seeded floors across three regions. Follow the obje
 
 - **Character** offers three talent paths. Weapon and spell practice grant additional bonuses.
 - **Bags** supports click or drag equipment, a two-slot belt, an inner sack, a town chest and a museum. Excess load disables critical hits. The sage identifies sealed equipment. The shrine lifts known curses.
-- **Magic** lets you specialise in town and assign learnt spells to ten keys, 1–9 and 0. The Journal shows the current objective, tracked favour and rescues. Find books or purchase spells from a sage.
+- **Magic** lets you specialise in town and assign learnt spells to ten keys, 1–9 and 0. The Journal has a page for each floor you reach. Your choices, encounters and rescues shape the entries. Use the lined area for a personal note of up to 200 characters per floor. Notes travel with your saves, backups and restore codes. Find books or purchase spells from a sage.
 - **Atlas** lets you visit explored floors from town, follow rumours to three optional guardians, walk the coast road and complete local errands. Five reputation earns a discount. Use **Visit town** when no enemy is within three steps.
 - **Workshop** offers repairs, reforging, enchantment, alchemy, fishing and a cottage. Reel when the float crosses the gold band.
 - **Guild** lets you hire a companion or retire. Later campaigns can encounter a fallen hero wearing their old gear. **Bestiary** records discoveries across 68 entries, including regional variants.

@@ -1,8 +1,9 @@
+import { journal } from './journal.mjs?v=6'
 import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=5.4'
-import { living } from './coast.js?v=5.4'
-import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=5.4'
+import { living } from './coast.js?v=6'
+import { coast, unlocked, endings } from './story.mjs?v=5.4'
+import { panels } from './panels.js?v=6'
 import {
   init,
   view,
@@ -11,8 +12,8 @@ import {
   capacity,
   distance,
 } from './adventure.mjs?v=5.4'
-import { bundle } from './saves.mjs?v=5.4'
-import { saves } from './save-panel.js?v=5.4'
+import { bundle } from './saves.mjs?v=6'
+import { saves } from './save-panel.js?v=6'
 import {
   fresh,
   enter,
@@ -39,7 +40,6 @@ import {
   towns,
   lore,
   objective,
-  missing,
   rumours,
 } from './world.mjs?v=5.4'
 import { draw, ready, sprite, impact, motion } from './render.js?v=5.4'
@@ -49,7 +49,7 @@ import {
   minimapCellFromPoint,
   viewportFraction,
   isDisguisedMimic,
-} from './minimap.mjs?v=5.6'
+} from './minimap.mjs?v=6.1'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d'),
@@ -101,7 +101,7 @@ function icon(name) {
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
-let closeView = false,
+let closeView = matchMedia('(max-width: 620px)').matches,
   minimapOpen = true,
   minimapHover = -1
 try {
@@ -184,9 +184,12 @@ $('zoom').onclick = () => {
 window.addEventListener('resize', centre)
 function render() {
   init(s)
-  coast(s)
+  const life = coast(s)
+  life.arrivals ??= {}
+  life.arrivals[s.depth] ??= life.day
   music.update()
   $('coast').textContent = unlocked(s) ? 'Story ◆' : 'Living Coast'
+  $('coast').classList.toggle('pending', unlocked(s))
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
@@ -207,12 +210,12 @@ function render() {
   $('wallet').innerHTML =
     '<b>' +
     s.gold +
-    ' gold</b> · ' +
+    ' gold</b><span>' +
     s.kills +
     ' slain · ' +
     s.known.length +
-    ' spells ' +
-    (!s.town && !s.end ? button('Town', 'Visit town') : '')
+    ' spells</span>'
+  $('returnTown').hidden = s.town || !!s.end
   if (s.branch)
     $('location').textContent = [
       'The Shipwreck',
@@ -221,6 +224,8 @@ function render() {
     ][chapter(s)]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
+  $('travelVitals').innerHTML =
+    bar('Health', s.hp, v.HP, '#922d20') + bar('Mana', s.mp, v.MP, '#264f83')
   $('inspect').textContent = hint()
   $('hero').innerHTML =
     `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
@@ -274,6 +279,7 @@ function render() {
       )
       .join('') || '<small>Empty</small>'
   $('actions').innerHTML =
+    '<div class="castbar">' +
     s.hotbar
       .map((id) => spells.find(([name]) => name === id))
       .map(([name, cost, help]) =>
@@ -281,8 +287,9 @@ function render() {
           name,
           name +
             '<small>' +
+            '<kbd>' +
             ((s.hotbar.indexOf(name) + 1) % 10) +
-            ' · ' +
+            '</kbd> ' +
             cost +
             ' MP</small>',
           help,
@@ -290,6 +297,7 @@ function render() {
         ),
       )
       .join('') +
+    '</div><div class="utility">' +
     button(
       'Flask',
       'Flask × ' + s.flasks + '<small>+18 HP</small>',
@@ -308,7 +316,8 @@ function render() {
       .map((id, i) =>
         button('Quick:' + i, label(s, id) + '<small>Belt</small>'),
       )
-      .join('')
+      .join('') +
+    '</div>'
   for (const b of document.querySelectorAll('#gear button,#pack button')) {
     b.draggable = !b.disabled
     b.ondragstart = (e) =>
@@ -328,6 +337,9 @@ function render() {
     }),
   )
   $('log').scrollTop = 0
+  persist()
+}
+function persist() {
   try {
     localStorage.setItem(key, JSON.stringify(s))
     $('save').textContent = 'Saved on this device'
@@ -481,6 +493,7 @@ minimap.onpointerleave = () => {
   if (minimapOpen && !s.town && !s.end) renderMinimap()
 }
 document.addEventListener('click', (e) => {
+  if (e.target.matches('[data-story]')) return openCoast()
   if (e.target.dataset.tab) {
     tab = e.target.dataset.tab
     hub()
@@ -556,36 +569,10 @@ document.addEventListener('keydown', (e) => {
     play(a)
   }
 })
+const openJournal = journal(() => s, persist)
 $('journal').onclick = () => {
   clearTimeout(timer)
-  const { tracking } = coast(s)
-  const pages = $('pages')
-  pages.replaceChildren()
-  function entry(tag, text) {
-    const row = document.createElement(tag)
-    row.textContent = text
-    pages.append(row)
-  }
-  entry('h2', s.custom ? 'Custom trial' : floors[s.depth])
-  entry('p', objective(s))
-  if (!s.custom) {
-    if (!s.end && !s.branch) entry('p', rumours[s.depth])
-    if (tracking != null && !s.end) {
-      entry('h3', 'Tracked favour · ' + people[tracking].name)
-      entry('p', task(s, tracking).goal)
-    }
-    entry('h3', 'Rescues · ' + s.rescues.length + ' / ' + missing.length)
-    missing.forEach((name, i) => {
-      const location = s.rescues.includes(i)
-        ? 'Safe'
-        : s.end
-          ? 'Lost'
-          : floors[4 * i + 1]
-      entry('p', name + ' · ' + location)
-    })
-  }
-  entry('small', 'Campaign seed ' + s.world)
-  $('book').showModal()
+  openJournal()
 }
 
 const music = score(() => s)
@@ -723,11 +710,14 @@ function hub() {
       s.world +
       '</p>' +
       (retry ? '<button id="retry">Retry floor</button> ' : '') +
+      (unlocked(s)
+        ? '<button data-story>Decide the fate of the coast →</button>'
+        : '') +
       '<button id="again">New campaign</button></article>'
     return
   }
   const choose = !s.started
-    ? '<div class="roles">' +
+    ? '<h3>Choose your calling</h3><div class="roles">' +
       Object.entries(roles)
         .map(
           ([name, help]) =>
@@ -782,7 +772,9 @@ function hub() {
         'Bounty',
         s.bounty < 0
           ? 'Bounty paid'
-          : 'Bounty · ' + Math.min(8, s.bounty) + '/8 slain · 35g',
+          : s.bounty >= 8
+            ? 'Collect bounty · 35g'
+            : 'Bounty · ' + s.bounty + '/8 slain · 35g',
         'Slay eight monsters in this region',
         s.bounty < 8,
       )
@@ -844,9 +836,8 @@ function hub() {
           : rumours[s.depth]) +
     '</p>' +
     choose +
-    '<div class="flex"><b>' +
-    s.gold +
-    ' gold</b>' +
+    '<div class="departure">' +
+    (unlocked(s) ? '<button data-story>Read the story</button>' : '') +
     button(
       'Depart',
       s.custom
@@ -855,7 +846,9 @@ function hub() {
           ? 'Resume branch →'
           : 'Enter ' + floors[s.depth] + ' →',
     ) +
-    '</div><nav>' +
+    '</div><h3>Town services · ' +
+    s.gold +
+    ' gold</h3><nav>' +
     tabs
       .map(
         (t) =>
@@ -864,7 +857,7 @@ function hub() {
           '" aria-pressed="' +
           (tab === t) +
           '">' +
-          t +
+          ({ Merchant: 'Buy gear', Sage: 'Spells', Shrine: 'Curses' }[t] || t) +
           '</button>',
       )
       .join('') +
