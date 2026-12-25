@@ -6,7 +6,7 @@ export const portraits = [
     gender: 'Male',
     role: 'Warden',
     origin: 'Sailor',
-    bio: 'Salt-bitten watchman of Greyhaven’s outer pier.',
+    bio: 'Salt-bitten watchman of Greyhaven’s outer pier, first to spot the dark lighthouse.',
   },
   {
     id: 1,
@@ -15,7 +15,7 @@ export const portraits = [
     gender: 'Male',
     role: 'Warden',
     origin: 'Smith',
-    bio: 'Veteran of the northern sea-forts who trusts forged iron.',
+    bio: 'Veteran of the northern sea-forts who trusts riveted iron more than omens.',
   },
   {
     id: 2,
@@ -24,7 +24,7 @@ export const portraits = [
     gender: 'Male',
     role: 'Seer',
     origin: 'Herbalist',
-    bio: 'Reads omens in the sea mist and steeps cold-water wards.',
+    bio: 'Reads storm-signs in the tidewrack and steeps cold-water wards before dawn.',
   },
   {
     id: 3,
@@ -33,7 +33,7 @@ export const portraits = [
     gender: 'Male',
     role: 'Scout',
     origin: 'Sailor',
-    bio: 'Knows every smuggling ledge from Greyhaven to Stormgate.',
+    bio: 'Knows every smuggling stair and sea-cave from Greyhaven to Stormgate.',
   },
   {
     id: 4,
@@ -42,7 +42,7 @@ export const portraits = [
     gender: 'Male',
     role: 'Warden',
     origin: 'Smith',
-    bio: 'Tended the oil-flames before the lighthouse went dark.',
+    bio: 'Tended the brass lens and oil-flames until the night the beacon went out.',
   },
   {
     id: 5,
@@ -51,7 +51,7 @@ export const portraits = [
     gender: 'Female',
     role: 'Warden',
     origin: 'Smith',
-    bio: 'Sworn to hold the breakwater against whatever rises.',
+    bio: 'Sworn to hold the harbour breakwater against whatever climbs out of the swell.',
   },
   {
     id: 6,
@@ -60,7 +60,7 @@ export const portraits = [
     gender: 'Female',
     role: 'Seer',
     origin: 'Herbalist',
-    bio: 'Charts the false stars and keeps the harbour’s old rites.',
+    bio: 'Charts the false stars over the shoals and keeps the harbour’s oldest rites.',
   },
   {
     id: 7,
@@ -69,7 +69,7 @@ export const portraits = [
     gender: 'Female',
     role: 'Scout',
     origin: 'Herbalist',
-    bio: 'Hunts the marsh-paths and brews bitter coastal tonics.',
+    bio: 'Tracks the salt-marsh paths by ear and brews bitter fever-tonics.',
   },
   {
     id: 8,
@@ -78,7 +78,7 @@ export const portraits = [
     gender: 'Female',
     role: 'Scout',
     origin: 'Sailor',
-    bio: 'Steered three schooners through the winter shoals.',
+    bio: 'Brought three schooners home through winter shoals nobody else dared sail.',
   },
   {
     id: 9,
@@ -87,7 +87,7 @@ export const portraits = [
     gender: 'Female',
     role: 'Seer',
     origin: 'Smith',
-    bio: 'Scholar of sealed relics and drowned runes.',
+    bio: 'Scholar of sealed relics who knows better than to trust an unsigned rune.',
   },
 ]
 

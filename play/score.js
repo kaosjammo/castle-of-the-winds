@@ -1,4 +1,4 @@
-import { distance } from './adventure.mjs?v=6.3'
+import { distance } from './adventure.mjs?v=6.6'
 
 const names = {
   harbour: 'The Empty Ships',

@@ -1,5 +1,5 @@
-import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=6.3'
-import { startBase, capacity } from './adventure.mjs?v=6.3'
+import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=6.6'
+import { startBase, capacity } from './adventure.mjs?v=6.6'
 import { act, roles, attrs, stats } from './game.mjs?v=6.3'
 import { backgrounds } from './codex.mjs?v=5.4'
 

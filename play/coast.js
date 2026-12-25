@@ -1,6 +1,6 @@
 import { ask } from './prompts.mjs?v=6.5'
 import { task, follow } from './errands.mjs?v=5.4'
-import { letters, answer, farewell } from './memories.mjs?v=5.4'
+import { letters, answer, farewell } from './memories.mjs?v=6.6'
 import { atmosphere } from './cinema.js?v=5.4'
 import { stats } from './game.mjs?v=6.3'
 import {
@@ -34,8 +34,8 @@ import {
   calendar,
   seasons,
   location,
-} from './story.mjs?v=5.4'
-import { towns } from './world.mjs?v=5.4'
+} from './story.mjs?v=6.6'
+import { towns, floors } from './world.mjs?v=6.6'
 const $ = (id) => document.getElementById(id)
 const button = (a, t, disabled = false) =>
   `<button data-life="${a}" ${disabled ? 'disabled' : ''}>${t}</button>`
@@ -164,16 +164,28 @@ export function living(get, render, pause, current, music) {
     if (!s.hp)
       return '<p>Your expedition has ended. Your timeline remains here.</p>'
     const sc = scenes[c.choices.length]
-    if (!unlocked(s))
+    if (!unlocked(s)) {
+      const unanswered = c.choices.length - Object.keys(c.ink || {}).length
       return (
         '<h3>' +
         acts[sc[0]] +
         '</h3><p>' +
         (sc[1] === 12
-          ? 'Defeat the king and reach the final torch.'
-          : 'Reach floor ' + (sc[1] + 1) + ' to continue the investigation.') +
-        '</p><p>Visit the pier at night. The drowned leave their belongings there.</p>'
+          ? 'Defeat the Drowned King and reach the final torch.'
+          : 'Reach floor ' +
+            (sc[1] + 1) +
+            ' (' +
+            floors[sc[1]] +
+            ') to continue the investigation.') +
+        '</p><p>' +
+        (!c.secret
+          ? 'Visit the pier at night. The drowned leave their belongings there.'
+          : unanswered > 0
+            ? 'Someone is still waiting for a reply in your ledger.'
+            : 'Spend time on the coast while you prepare for the next descent.') +
+        '</p>'
       )
+    }
     const final = sc.length === 4
     const options = final ? endings : sc.slice(4)
     const actions = options
@@ -209,7 +221,7 @@ export function living(get, render, pause, current, music) {
       actions +
       '</div>' +
       (final
-        ? '<small>To open both shores, remember the names, give the coast a vote and earn a confidant, trust your double or rescue two villagers.</small>'
+        ? '<small>To open both shores, remember the names, give the coast a vote and achieve at least one of these: earn an eight-heart confidant, trust your double or rescue two echoes.</small>'
         : '') +
       '</section></div>'
     )
@@ -326,7 +338,18 @@ export function living(get, render, pause, current, music) {
       ' · ' +
       places[location(s, who)] +
       '</small></div></div><p>' +
-      (message || routes[who]?.[3] || favour(who, Math.min(2, b.quest)).line) +
+      (message ||
+        (routes[who]
+          ? c.partner === who && b.status === 'Married'
+            ? routes[who][7]
+            : c.partner === who
+              ? routes[who][6]
+              : b.friend >= 5
+                ? routes[who][5]
+                : b.friend >= 2
+                  ? routes[who][4]
+                  : routes[who][3]
+          : favour(who, Math.min(2, b.quest)).line)) +
       '</p>' +
       '<small>Trust ' +
       b.trust +

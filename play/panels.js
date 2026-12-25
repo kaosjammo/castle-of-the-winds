@@ -1,5 +1,5 @@
 import { ask, rememberCode } from './prompts.mjs?v=6.5'
-import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
+import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=6.6'
 import { item, label, spells, monsters, fresh } from './game.mjs?v=6.3'
 import {
   magic,
@@ -8,8 +8,8 @@ import {
   backgrounds,
   schoolNames,
 } from './codex.mjs?v=5.4'
-import { mass, capacity } from './adventure.mjs?v=6.3'
-import { portraits, portraitPos } from './portraits.mjs?v=6.3'
+import { mass, capacity } from './adventure.mjs?v=6.6'
+import { portraits, portraitPos } from './portraits.mjs?v=6.6'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',
@@ -29,17 +29,17 @@ const say = (s, text) => s.log.unshift(text)
 const stories = [
   [
     'Edda',
-    'The wharf is starving. Bring me two fish and I’ll send boats to the outer islands.',
+    'Half the wharf went to bed hungry last night. Bring me two fish and I’ll put the outer skiffs back on the water.',
     'Fish for the wharf',
   ],
   [
-    'Venn',
-    'The fever has reached our dormitory. We need four herbs before nightfall.',
+    'Ida',
+    'The mountain fever has reached our dormitory. Bring four bundles of herbs before nightfall and High Tor will not forget it.',
     'Supply the hospice',
   ],
   [
     'Runa',
-    'Give me four ore for the signal bells. My crew will show you the way home.',
+    'Bring me four ore to recast the signal bells. My crew will ring you safely past the shoals.',
     'Rebuild the bells',
   ],
 ]
@@ -404,17 +404,17 @@ function guild(s) {
     ) +
     line(
       'The Harbour Gazette',
-      '<p>' +
+      '<p>LATEST DISPATCH: Warden ' +
         s.name +
-        ' reaches ' +
+        ' sighted at ' +
         floors[s.depth] +
-        '. ' +
+        '. Tally stands at ' +
         s.kills +
-        ' monsters slain, ' +
+        ' beasts felled, ' +
         s.rescues.length +
-        ' lost echoes returned. ' +
+        ' of 3 lost echoes brought ashore and ' +
         s.museum.length +
-        ' exhibits are on display.</p>',
+        ' curiosities logged in the museum.</p>',
     ) +
     line(
       'Guild hall',

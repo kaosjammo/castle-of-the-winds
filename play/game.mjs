@@ -1,5 +1,5 @@
 import { searchTrail } from './errands.mjs?v=5.4'
-import { bond, coast, tick, people } from './story.mjs?v=5.4'
+import { bond, coast, tick, people } from './story.mjs?v=6.6'
 import {
   init,
   remember,
@@ -13,7 +13,7 @@ import {
   upkeep,
   extra,
   distance,
-} from './adventure.mjs?v=6.3'
+} from './adventure.mjs?v=6.6'
 import { magic, beasts, tomes } from './codex.mjs?v=5.4'
 import {
   generate,
@@ -24,7 +24,7 @@ import {
   objective,
   floors,
   towns,
-} from './world.mjs?v=5.4'
+} from './world.mjs?v=6.6'
 export const monsters = {
   ...beasts,
   r: ['Grave rat', 1, 7, 3, 'Bites at close range'],
