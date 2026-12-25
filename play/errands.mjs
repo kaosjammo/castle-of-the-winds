@@ -1,5 +1,5 @@
-import { width, floors, towns } from './world.mjs?v=5.4'
-import { people, coast, bond, places, social } from './story.mjs?v=5.4'
+import { width, floors, towns } from './world.mjs?v=6.6'
+import { people, coast, bond, places, social } from './story.mjs?v=6.6'
 
 // The first clue sits in a street. The next is hidden by one of the two
 // permanent chest landmarks. A breached wall cannot move a clue.

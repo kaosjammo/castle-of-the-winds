@@ -16,6 +16,7 @@ import {
   ringBell,
   routes,
   epilogue,
+  echo,
   location,
 } from './play/story.mjs'
 function finale(s, flags = []) {
@@ -263,4 +264,68 @@ test('every resident has a unique street clue, a searchable landmark and two res
     }
   }
   assert.equal(labels.size, people.length * 2)
+})
+
+test('every scene after the opening echoes prior choices, and platonic routes earn unique gifts, ally banter and epilogues', () => {
+  const s = fresh(212)
+  const c = coast(s)
+  for (let i = 0; i < scenes.length - 1; i++) {
+    c.furthest = i
+    choose(s, 0)
+    assert.ok(echo(s), 'missing echo before scene ' + (i + 1))
+  }
+  const gifts = new Set(),
+    birthdays = new Set(),
+    joins = new Set(),
+    parts = new Set(),
+    platonicEpilogues = new Set()
+  for (let i = 0; i < routes.length; i++) {
+    const run = fresh(300 + i)
+    const rc = coast(run)
+    rc.secret = true
+    run.fish = run.ore = run.herbs = 5
+    rc.flowers = 5
+    bond(run, i).friend = 6
+    gifts.add(social(run, i, 'gift'))
+    rc.day = (i * 17 + 4) % 112
+    birthdays.add(social(run, i, 'gift'))
+    joins.add(social(run, i, 'ally'))
+    assert.equal(rc.partner, -1)
+    assert.equal(rc.ally, i)
+    platonicEpilogues.add(epilogue(run))
+    finale(run)
+    assert.match(echo(run), new RegExp(people[i].name))
+    parts.add(social(run, i, 'ally'))
+    assert.equal(rc.ally, -1)
+  }
+  assert.equal(gifts.size, routes.length)
+  assert.equal(birthdays.size, routes.length)
+  assert.equal(joins.size, routes.length)
+  assert.equal(parts.size, routes.length)
+  assert.equal(platonicEpilogues.size, routes.length)
+
+  // Local fallback gift/ally replies, separated ex exclusion, and 3-rescues epilogue
+  const localRun = fresh(399)
+  const lc = coast(localRun)
+  localRun.fish = localRun.ore = localRun.herbs = 5
+  lc.flowers = 5
+  bond(localRun, 13).friend = 6
+  assert.ok(social(localRun, 13, 'gift'))
+  assert.ok(social(localRun, 13, 'ally'))
+  assert.ok(social(localRun, 13, 'ally'))
+  bond(localRun, 0).friend = 12
+  bond(localRun, 0).status = 'Separated'
+  localRun.rescues = [0, 1, 2]
+  assert.match(epilogue(localRun), /along the coast/)
+
+  const f0 = fresh(401),
+    f1 = fresh(402)
+  finale(f0)
+  finale(f1)
+  answer(coast(f0), 11, 0)
+  answer(coast(f1), 11, 1)
+  choose(f0, 0)
+  choose(f1, 0)
+  assert.match(farewell(coast(f0)), /brass key/)
+  assert.match(farewell(coast(f1)), /dry shingle/)
 })

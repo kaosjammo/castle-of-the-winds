@@ -15,7 +15,7 @@ export const letters = [
   ],
   [
     'Breakfast for two',
-    'There are two places laid in your room at the inn. One egg has been boiled so long it bounces. The other is practically raw.\n\nA line appears in the book. “I remember you liked one of those. I couldn’t remember which.”\n\nAn eggcup scrapes across the opposite table in the glass of the window. Your double is eating alone in the reflection.',
+    'There are two places laid in your room at the inn. One egg has been boiled so long it bounces. The other is practically raw.\n\nA line appears in the book. “I remember you liked one of those. I couldn’t remember which.”\n\nAcross the dark windowpane an eggcup scrapes against another table. Your double is eating alone in the reflection.',
     [
       'Swap eggs through the glass',
       'Your fingers meet, cold as spoons. For the rest of breakfast you can taste the salt they put on theirs.',
@@ -181,5 +181,11 @@ export function farewell(c) {
       : ink[9] === 1
         ? 'In the town register the space beside your birth is blank. Somebody has pencilled in “Loved here”.'
         : ''
-  return [message, pear, name].filter(Boolean).join('\n\n')
+  const key =
+    ink[11] === 0
+      ? 'On the last page of the ledger someone has left a blank line beside a brass key, waiting for a boy’s name if anyone ever remembers it.'
+      : ink[11] === 1
+        ? 'Far down the coast, out of sight of the tower, a boy climbs onto dry shingle by himself and shakes the salt out of his hair.'
+        : ''
+  return [message, pear, name, key].filter(Boolean).join('\n\n')
 }

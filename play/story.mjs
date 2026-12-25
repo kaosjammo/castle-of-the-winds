@@ -15,17 +15,17 @@ export const scenes = [
     [
       'Cut the rope',
       'twin',
-      'The blade bites through hemp. Your double lands on you and whispers a name into your ear. Then the whole square falls six feet.',
+      'Your blade parts the hemp with a wet snap. Your double drops onto your shoulders, breathes a single name into your ear and grips your coat as the whole square falls six feet beneath you.',
     ],
     [
       'Catch the tooth',
       'tooth',
-      'A chart unrolls inside the tooth. Your double drops through the trapdoor and comes out of the well across the square, laughing.',
+      'You thumb the tiny catch and a chart unrolls from inside on oiled silk. Your double plunges through the trapdoor and climbs straight out of the well across the square, laughing.',
     ],
     [
       'Pull the children clear',
       'crowd',
-      'You get the last child out as the gallows vanish underground. A hundred drowned sailors salute you from the hole.',
+      'You haul the last child clear just as the gallows sink through the cobbles. Cold salt air rushes out of the pit as a hundred drowned sailors raise their wet hands to you in salute.',
     ],
   ],
   [
@@ -36,12 +36,12 @@ export const scenes = [
     [
       'Follow the tracks',
       'tracks',
-      'The prints end beside a ledger. Your name appears once every forty years, in a different hand each time.',
+      'The wet prints end at the lamp-room rail beside an open ledger. Your name is entered once every forty years, in a slightly different hand each time. The ink on the last line is still damp.',
     ],
     [
       'Evacuate the wharf',
       'wharf',
-      'Edda gets six families onto the ridge. The dockworkers put their spare keys in your hand.',
+      'Edda herds six families onto the ridge before the harbour wall goes under. On the quay the dockworkers press two heavy iron keys into your palm. “If anyone’s going beneath the town, let it be someone who counts heads first.”',
     ],
   ],
   [
@@ -52,12 +52,12 @@ export const scenes = [
     [
       'Douse the model',
       'model',
-      'Rain hammers the real town. In the model a door opens beneath the chapel.',
+      'You snatch Mara’s water jug and tip it over the tiny roofs. Thunder cracks outside as rain hammers the real town. Through the rising steam, a miniature door swings open beneath the chapel.',
     ],
     [
       'Save the surgeon',
       'mara',
-      'You tackle Mara through the pantry door. “That was my last decent apron.” She keeps hold of your hand all the way to the street.',
+      'The window blows inwards in a sheet of salt glass. You tackle Mara through the pantry door as sparks hiss across the tiles. “That was my last decent apron,” she says, yet she keeps hold of your hand all the way to the street.',
     ],
   ],
   [
@@ -68,12 +68,12 @@ export const scenes = [
     [
       'Copy the names',
       'names',
-      'You write until the skin blisters on your fingers. The knocking becomes a chorus reciting home addresses.',
+      'You write until your knuckles cramp and the skin blisters round the pencil. Inside the furnace the frantic knocking slows into a steady chorus, voices reciting street names and door numbers as fast as you can take them down.',
     ],
     [
       'Break the furnace',
       'furnace',
-      'The door tears off. Twelve furious grandmothers tumble out and immediately take command of the abbey.',
+      'You wedge an iron bar into the latch and tear the door clean off. Twelve furious grandmothers tumble onto the hearthstones, brush the soot from their skirts and immediately take command of the abbey. One shoves two flasks of restorative cordial into your coat pocket as she marches past.',
     ],
   ],
   [
@@ -84,12 +84,12 @@ export const scenes = [
     [
       'Hold the letter over steam',
       'seal',
-      'A second signature blooms in salt. A crown, a wave and the outline of a bell without a clapper.',
+      'You hold the folded sheet over the kettle spout until the wax softens. A second signature blooms across the margin in pale salt. A crown, a breaking wave and the outline of a bell without a clapper.',
     ],
     [
       'Give it to the wedding party',
       'bride',
-      'The bride reads it, punches the groom and throws you his purse. “For the inconvenience.”',
+      'You lean out and tuck the letter into the bride’s bouquet as the procession drifts past. She reads three lines, punches the groom square in the ribs and tosses his heavy purse through the window. “For the inconvenience.”',
     ],
   ],
   [
@@ -100,12 +100,12 @@ export const scenes = [
     [
       'Drag the witness out',
       'witness',
-      'Your double shows you the scar where the beacon pulled the two of you apart. You were supposed to take turns living.',
+      'You haul your double out of the splintered box before the anchor chain whips taut. Breathless in the dust, they pull back their collar to show a pale jagged seam over their ribs where the beacon tore the two of you apart. “We were supposed to take turns living,” they say, almost gently.',
     ],
     [
       'Question the victim',
       'prince',
-      '“I drowned with my entire city,” he says. “Someone has been charging us rent ever since.” He slips a silver bell into your pocket.',
+      'He wrings salt water from his cuffs without losing his poise. “I drowned with my entire city,” he says. “Someone has been charging us rent ever since.” Before the bailiffs reach the bench he slips a cold silver bell into your pocket.',
     ],
   ],
   [
@@ -116,12 +116,12 @@ export const scenes = [
     [
       'Trust your double',
       'pact',
-      'You twist the knife together. The blood oath breaks. For the first time you hear two distinct heartbeats.',
+      'You catch your double’s wrist instead of pulling back and twist the blade together. The blood oath snaps like a parted cable. In the sudden quiet you hear two heartbeats in the chancel, yours and another beating half a step behind.',
     ],
     [
       'Take the seal',
       'authority',
-      'The choir drops to its knees. You tell them to stand. To your horror, they cannot move until you finish the sentence.',
+      'You snatch the Warden’s seal from the abbot’s hand. Every chorister drops to their knees on the flagstones. You tell them to get up, then break off in horror as thirty throats stay locked and thirty pairs of eyes wait for the exact wording that will let them move.',
     ],
   ],
   [
@@ -132,12 +132,12 @@ export const scenes = [
     [
       'Turn the wheel inland',
       'canal',
-      'The barges blast a canal through the palace gardens. The governor lands in a rose bush. The sea has a way home.',
+      'You heave the phantom wheel hard to starboard. Time snaps back with a roar as the chained barges veer inland and blow a clean canal right through the palace gardens. The governor lands in a rose bush, sputtering, while the sea pours happily towards the hills.',
     ],
     [
       'Shoot the chain',
       'chain',
-      'The tide carries the powder beyond the wall. The explosion briefly illuminates a second coastline upside down in the clouds.',
+      'You loose a shot into the tensioned iron link. Time unfreezes in a white flash as the tide carries the powder beyond the breakwater. Shattered iron rains onto the quay at your feet. For one stunned breath the blast lights up a second coastline hanging upside down in the clouds.',
     ],
   ],
   [
@@ -148,12 +148,12 @@ export const scenes = [
     [
       'Offer the coast a vote',
       'vote',
-      'For the first time in three centuries the bells ring on both shores. The fishmonger asks you to remember her daughter. Her name is Liv.',
+      'You call for the ballot to be opened on dry land as well. For the first time in three centuries the bells answer from both shores. The fishmonger closes her damp fingers round your wrist and asks you to remember her daughter. Her name is Liv.',
     ],
     [
       'Demand a prisoner exchange',
       'exchange',
-      'The doors open. Every missing sailor in Greyhaven files out. At the back of the line is the child you used to be.',
+      'The chamber doors swing wide against the current. Every missing sailor in Greyhaven files out in dripping wool. At the very back of the line walks a thin child in an oversized coat with a familiar fresh scrape across one knee, staring up at the person they grew into.',
     ],
   ],
   [
@@ -164,12 +164,12 @@ export const scenes = [
     [
       'Smash the glass',
       'glass',
-      'The water takes the oil. The bailiff collapses into a pile of unpaid bills. One bears the royal seal.',
+      'You drive your elbow through the faceplate. Seawater floods the brass helmet, washing the oil clean out of the miniature streets. The bailiff collapses into a sodden heap of unpaid bills. The heaviest parchment at the top bears the royal seal.',
     ],
     [
       'Sign your name',
       'debt',
-      'You sign with a pen made of bone. Every debt in the kingdom transfers to the crown. Somewhere above you a king starts screaming.',
+      'You sign with a pen carved from bone. Every debt-mark in the drowned register lifts off the vellum in black ink and streams upwards towards the palace. Far above the water a king begins to scream.',
     ],
   ],
   [
@@ -180,12 +180,12 @@ export const scenes = [
     [
       'Read the ledger aloud',
       'remember',
-      'One by one the sailors remember their names. Two thousand cannonballs fall harmlessly into the sea. The giant begins to weep.',
+      'You shout the first name into the gale and the nearest deckhands take up the next. Voice by voice the fleet remembers who it used to be. Gun-ports slam shut down the line as two thousand iron shot drop harmlessly into the sea. Beneath your boots the cliff shudders as the giant begins to weep.',
     ],
     [
       'Board the flagship',
       'mutiny',
-      'You swing from a signal rope, crash through the admiral’s window and land in his bath. He surrenders with remarkable speed.',
+      'You catch a signal halyard, swing across the swell and burst through the admiral’s stern windows in a shower of glass and soapy bathwater. He surrenders with remarkable dignity, clutching a sponge over his medals.',
     ],
   ],
   [
@@ -196,12 +196,12 @@ export const scenes = [
     [
       'Hold the mechanism together',
       'hold',
-      'The teeth grind into your palms. Your double kicks the crown down the stairs. “Go. I can give you the length of a fight.”',
+      'You lock your hands into the brass escapement as the teeth bite into your palms. Sparks hiss in the salt spray while your double kicks the crown down the stairwell. “Go,” they shout, braced against the minute hand. “I can buy you the length of a fight.” A fierce golden warmth steadies your guard.',
     ],
     [
       'Break the clock',
       'break',
-      'Time runs loose. Every age of the king rushes at you at once. Only the oldest one looks frightened.',
+      'You drive your heel into the mainspring until the brass snaps. Time tears loose across the chamber. Every age of the king rushes at you at once, from boy and sailor to tyrant and trembling old man. Only the oldest one looks terrified.',
     ],
   ],
   [
@@ -215,53 +215,53 @@ export const endings = [
   [
     'Keep the watch',
     'Forty borrowed years',
-    'You take the crown. Greyhaven gets forty years of quiet mornings. On the last, a ship enters the harbour carrying warm bread.',
+    'You lift the brass crown onto your brow and feel the clockwork settle into your pulse. Greyhaven gets forty years of quiet tides, mended roofs and ordinary mornings. On the last dawn a tall ship glides through the fog carrying warm bread. You walk down to the quay already knowing who is standing at the rail.',
   ],
   [
     'Extinguish the light',
     'The long night',
-    'The dead are free. The coast loses its light. For the rest of your life you pilot ships through the dark by hand.',
+    'You pull the shutters over the lens and let the last flame die in your palms. The sea exhales, releasing three centuries of conscripted souls into the dark. Without the beacon the coast goes blind, yet for the rest of your life you row past the shoals with a single hand lamp and bring every lost hull safely through the rocks by ear.',
   ],
   [
     'Sail with the drowned',
     'The second shore',
-    'You leave your boots on the quay. On the far shore Liv turns eight. You are there to cut the cake.',
+    'You unlace your boots on the wet timber of the quay and step aboard with the tide. The lighthouse shrinks to a bright needle behind you until a second coastline rises out of the mist, lit by kitchen windows and hearth fires. On the far shore Liv turns eight beneath strings of paper lanterns. She hands you the knife to cut the first slice of cake.',
     'vote',
   ],
   [
     'Give your double a life',
     'Two birthdays',
-    'You split the remaining years. Your double becomes a baker. Every year two identical strangers arrive at the same table and argue over the bill.',
+    'You lay both palms on the lens and split the forty years straight down the middle, twenty for you and twenty for the shadow who kept buying your mornings. Your double rents the corner bakehouse before the week is out. Every winter two identical strangers arrive at the same harbour table, order the best wine in the house and argue fiercely over who gets to pay the bill.',
     'pact',
   ],
   [
     'Crown yourself',
     'An obedient sea',
-    'The waves kneel. So do the people on the beach. You spend a lifetime trying to find the words that will let them stand.',
+    'You set the Warden’s seal against the glass and speak the coast to heel. The waves fold flat at the breakwater and every neighbour on the beach drops silently to one knee. You spend a long, windless lifetime scouring old grammars and dead oaths for the single plain sentence that will give them back their own weight and let them stand.',
     'authority',
   ],
   [
     'Flood the palace',
     'The republic of boats',
-    'The canal takes the throne room out to sea. Stormgate elects a harbourmaster. The governor gets a job pruning roses.',
+    'You open the sluices in the lens and let the new canal carry the marble throne room straight out past the harbour bar. By noon Stormgate has elected a harbourmaster from the back of a fish cart and drafted a charter on sailcloth. The former governor appeals twice, loses both votes and takes a quiet post pruning the palace roses where nobody has to salute him.',
     'canal',
   ],
   [
     'Send the fleet beyond time',
     'The wandering coast',
-    'The flagship sets out with every ghost aboard. Some nights you see its lanterns moving between the stars.',
+    'You turn the beacon skyward until its beam catches the masts and lifts the whole armada clear of the reef. The flagship sets sail with every unburied soul aboard, leaving the sea-floor quiet for the first time in living memory. On clear winter nights you look up from the headland and watch their masthead lanterns tacking peacefully between the stars.',
     'mutiny',
   ],
   [
     'Burn the contract',
     'No more Wardens',
-    'You set fire to the contract in the mouths of the cannons. The order falls before breakfast. Your double sleeps through the whole revolution.',
+    'You feed the king’s parchment into the touch-holes of the shore battery and strike the match yourself. Ash drifts over Greyhaven like warm snow as the Warden’s order collapses before breakfast, leaving nobody to sign a forty-year bargain ever again. Up in the attic your double pulls the quilt over their ears and sleeps straight through the entire revolution.',
     'break',
   ],
   [
     'Open both shores',
     'A table for everyone',
-    'You read every name. The giant rolls over and the sea pours into its old bed. At sunrise the baker sets a long table across the dry channel. The first person over is Liv, carrying a second loaf.',
+    'You speak every name you kept into the open lens until your voice cracks and the lighthouse answers like a bell. Deep below the headland the sleeping giant rolls onto its side as the sea drains gently back into its old bed. At sunrise the baker sets a mile of trestle tables across the dry channel. The first figure walking over from the far shore is Liv, carrying a second loaf still steaming from the oven.',
     'peace',
   ],
 ]
@@ -477,7 +477,7 @@ export const routes = [
     'flowers',
     'Before you ask, I’m thirty-two. I spent another three hundred and eleven years waiting for an appeal.',
     'I remember drowning. What I can’t remember is who was holding my hand. Would you read the last line of that ledger?',
-    'It was you. Every forty years you find me, and every forty years I let you forget. I’m so tired of introducing myself.',
+    'It was you. Every forty years you find me and every forty years I let you forget. I’m so tired of introducing myself.',
     'I have a scandalous proposal. Let me take you somewhere dry. I’d like to know what your hair does in the sun.',
     'For the first time in three centuries he has slept through high tide. Your hand is still in his.',
   ],
@@ -512,7 +512,7 @@ export const festivals = [
   'Midsummer',
   'Boat Race',
   'Fire Night',
-  'Harvestmoon',
+  'Harvest Moon',
   'Night of Lanterns',
   'Cider Fair',
   'Midwinter',
@@ -595,8 +595,15 @@ export function social(s, i, action) {
     b.respect++
     return say(
       birthday
-        ? 'You remembered my birthday!'
-        : 'You remembered what I like. Thank you.',
+        ? (birthdayReplies[i] ??
+            'You remembered my birthday! Nobody on this quay has remembered it in years.')
+        : (giftReplies[i] ??
+            {
+              fish: 'Fresh off the quay and still smelling of salt. You’ve saved me a trip down to the boats.',
+              ore: 'Good heavy iron, clean through the grain. I’ll put this straight to work.',
+              herbs: 'Still crisp at the stem. Half the street could use a kettle of these tonight.',
+              flowers: 'Bright enough to push the harbour fog back a foot. Thank you for thinking of me.',
+            }[p.gift]),
     )
   }
   if (
@@ -621,13 +628,18 @@ export function social(s, i, action) {
         p.name +
           ' presses ' +
           keepsake(s, i) +
-          ' into your hand. “Take this with you. You’ll get a little more help from me on expeditions now.”',
+          ' into your palm. “Keep this on you when you go back down. Wherever you’re fighting, I’ll strike harder beside you.”',
       )
     return say(voices[i][b.quest])
   }
   if (action === 'ally' && b.friend >= 5) {
     c.ally = c.ally === i ? -1 : i
-    return say(c.ally === i ? 'I’ll watch your back.' : 'Come home safe.')
+    const lines = allyReplies[i]
+    return say(
+      c.ally === i
+        ? (lines?.[0] ?? 'I’ll pack my boots and watch your back.')
+        : (lines?.[1] ?? 'Keep your lantern high and come home safe.'),
+    )
   }
   if (action === 'friends' && b.friend >= 4 && c.partner !== i) {
     b.status = 'Close friend'
@@ -724,7 +736,7 @@ export function social(s, i, action) {
     return say(
       '“Yes,” ' +
         p.name +
-        ' says, and meets you halfway. For a little while the tide is the only sound.',
+        ' says, stepping in to meet you halfway. For a little while the tide is the only sound.',
     )
   if (action === 'stay' && b.attraction >= 4) {
     tick(s, 4 - c.slot)
@@ -817,7 +829,7 @@ export const confidences = [
     'Stay beside him',
     'She measures you for a jumper while he tells her everything.',
     'Give them space',
-    'At dusk a hand reaches out and drags you inside for seconds.',
+    'At dusk a hand reaches through the doorway and hauls you inside for a second helping of stew.',
   ],
   [
     'The condemned man is alive inside a rune. Every correction costs a memory.',
@@ -889,12 +901,111 @@ export function paired(c, i) {
 export function ringBell(s) {
   const c = coast(s)
   if (c.slot !== 3)
-    return 'Scratched into the jetty — Ring at night when the tide forgets its name.'
+    return 'Scratched into the jetty: “Ring at night when the tide forgets its name.”'
   if (c.choices.length < 2)
     return 'A silver hand points towards the story of the uphill tide.'
   c.secret = true
   return routes[12][3]
 }
+const giftReplies = [
+  'Fresh off the line and still cold. You’re spoiling me. Come on, there’s salt in the pan.',
+  'Good grain in this iron. No slag, no hairline cracks. I know just what to turn it into.',
+  'Look at the stems on these, still crisp. You’ve just saved half the street from my terrible tea.',
+  'Pressed flat in your coat pocket and everything. Best catch I’ve had all week.',
+  'Clean iron for the rubbing-plates! I was going to ask the smith, then I remembered I’d have to make small talk.',
+  'The cat smelt it before you reached the gate. You’ve made a friend for life. The cat likes you too.',
+  'Mountain-picked by the smell of it. Steep this in snowmelt and you could climb the pass twice.',
+  'Perfect. I’ll press one into the tax register so the next clerk gets a pleasant surprise.',
+  'Proper deep-water catch. Sit down and I’ll show you how we used to roast these on the forecastle.',
+  'For my desk? How recklessly undiplomatic of you. I’ll put them right in front of the governor’s portrait.',
+  'Solid weight. Half my company would trade their boots for iron this clean.',
+  'Not a word to the harbour watch. This batch alone will keep three boats off the sick list.',
+  'Real petals, still damp from the rain. You have no idea how long I’ve waited to smell something that didn’t grow on a hull.',
+]
+const birthdayReplies = [
+  'You remembered my birthday and brought fresh fish? Careful, I’ll start thinking you’ve been listening to me.',
+  'You remembered my birthday! That calls for a new bell and a much larger kettle.',
+  'Nobody remembers my birthday except the tax collector. You’ve just jumped to the top of my favourite patients.',
+  'You remembered! First birthday I’ve spent under my own name in years.',
+  'You remembered my birthday? I didn’t even have it in the margin of my calendar.',
+  'You remembered. Come inside. Even the cat has consented to share the hearth.',
+  'You remembered my birthday! Race you to the orchard and I’ll let you have the good pear.',
+  'A birthday gift! I’ll enter it in the catalogue under Miracles, Recent.',
+  'You remembered the day! Put your coat down. We’re drinking the good rum before the tide turns.',
+  'You remembered my birthday. I’m genuinely speechless, which as you know is a minor diplomatic crisis.',
+  'You remembered? Don’t tell the recruits or they’ll try to bake me something hazardous.',
+  'You remembered my birthday and brought stock! Best smuggler’s luck I’ve had all year.',
+  'Three hundred and eleven years without a cake, yet you remembered. Come sit with me.',
+]
+const allyReplies = [
+  [
+    'Give me a second to grab my boat-hook. If anything drags you under, I’m hauling you straight back out.',
+    'Keep your footing down there. I’ll leave the kettle on the hob.',
+  ],
+  [
+    'Good. My hammer’s been getting restless behind the counter.',
+    'Mind your edges. Bring the blade back if it chips.',
+  ],
+  [
+    'Somebody has to keep you stitched together down there. Lead the way.',
+    'Don’t bleed on anything expensive while I’m not looking.',
+  ],
+  [
+    'Right behind you. I’ve pulled worse things than dungeon beasts out of a trawl.',
+    'Fair tide down there. I’ll be on the quay when you surface.',
+  ],
+  [
+    'Let me grab my chalk and a lantern. Half those vaults are just bad grammar waiting to trip you.',
+    'Take notes if you see any strange inscriptions. Try not to die before you bring them back.',
+  ],
+  [
+    'My shield’s already by the door. Tell the cat I’ll be back before supper.',
+    'Watch the corners and hold your ground. Come home in one piece.',
+  ],
+  [
+    'You take the torch and I’ll watch the ceiling. Let’s move.',
+    'Leave a mark at every turn. I’ll come looking if you’re late.',
+  ],
+  [
+    'I’ve brought an inkhorn, two pens and a very heavy ledger. Ready when you are.',
+    'Don’t touch anything glowing unless you’re prepared to catalogue it afterwards.',
+  ],
+  [
+    'Point the way. After three hundred miles of reefs, a few tunnels shouldn’t bother us.',
+    'Keep a hand on the wall when the air turns cold. Come back dry.',
+  ],
+  [
+    'I’ll pack my travelling cloak. Nothing ruins an ambush like a polite interruption.',
+    'Do try to survive. I’ve already arranged tomorrow’s tea.',
+  ],
+  [
+    'Finally, a contract I don’t have to argue with. Stay on my left.',
+    'Keep your guard high and your purse closed. See you on the quay.',
+  ],
+  [
+    'I know three shortcuts and at least four bad ideas. Let’s go.',
+    'If you find anything interesting, don’t declare it at the gate.',
+  ],
+  [
+    'I’ve waited three centuries for a walk with you. A few monsters won’t put me off.',
+    'Come back before the tide turns. I’ll be waiting by the pilings.',
+  ],
+]
+const friendEpilogues = [
+  'Edda strings a spare hammock between the apple trees behind your cottage. Every Sunday you mend nets together and argue about the weather.',
+  'Soren hangs a small brass bell beside your front door, cast from the last pair of prison shackles. Whenever he stops by for tea, the whole street hears it ring.',
+  'Mara commandeers your kitchen table twice a week to bottle fever-tonics. She still leaves a purple smudge on the salt jar so you know she dropped by.',
+  'Isak leaves a fresh mackerel on your doorstep before sunrise, wrapped in waxed paper with a note about whatever strange boot the tide brought in.',
+  'Astrid borrows half your bookshelves and returns every volume with crisp margin notes and a fresh pot of ink.',
+  'Leif’s cat has claimed the warmest flagstone beside your hearth. Leif arrives every Friday with warm bread and never counts the steps across the bridge any more.',
+  'Yrsa leaves two pears on your porch rail before every mountain trek. One always has a single bite taken out of it so you know she’s coming back.',
+  'Viggo has filed a spare key to the reading room under your name in the catalogue. You still haven’t returned the first book you borrowed.',
+  'Runa teaches half the harbour children to read her new charts from your garden bench, her compass lying steady at last.',
+  'Kasper sends round a wax-sealed breakfast invitation every week. The postscript always reminds you to bring the good butter.',
+  'Freya’s company still salutes you with their left hands whenever you pass the wharf. She always saves you the seat furthest from the door.',
+  'Every Thursday Njal leaves a suspiciously heavy cabbage on your doorstep, stuffed with fresh herbs, local gossip and the occasional bewildered snail.',
+  'Aurel keeps a cracked teapot of thriving rosemary on your windowsill. Whenever the tide turns, the two of you trade stories from opposite ends of three centuries.',
+]
 export function epilogue(s) {
   const c = coast(s)
   if (c.partner === 12) {
@@ -904,9 +1015,23 @@ export function epilogue(s) {
       return 'On the second shore Aurel introduces you to his mother. She has had three centuries to prepare her questions.'
     return 'Every night at the pier you ring once. Aurel answers twice. Tonight a third note follows and a wet hand takes yours.'
   }
-  return c.partner >= 0
-    ? routes[c.partner][7]
-    : 'The door to your cottage stays open to old friends.'
+  if (c.partner >= 0) return routes[c.partner][7]
+  const closest =
+    c.ally >= 0 && c.ally < friendEpilogues.length
+      ? c.ally
+      : Object.entries(c.bonds)
+          .filter(
+            ([id, b]) =>
+              Number(id) < friendEpilogues.length &&
+              b.friend >= 5 &&
+              b.status !== 'Separated',
+          )
+          .sort((a, b) => b[1].friend - a[1].friend || b[1].trust - a[1].trust)
+          .map(([id]) => Number(id))[0]
+  if (closest != null) return friendEpilogues[closest]
+  if (s.rescues.length >= 3)
+    return 'The door to your cottage stays open to old friends. Every evening Edda, Tor and Runa leave a fresh lantern burning along the coast in your honour.'
+  return 'The door to your cottage stays open to old friends with a spare mug always waiting beside the kettle.'
 }
 
 // Each household has a problem, a discovery and a resolution.
@@ -1120,6 +1245,10 @@ export function echo(s) {
       return has('mara')
         ? 'Mara wraps your burnt hands in strips of the ruined apron.'
         : 'You follow the little door from the model down beneath the chapel.'
+    case 4:
+      return has('names')
+        ? 'Your fingers are still raw from copying the register. Every smudge of ink on your knuckles feels faintly warm, as though the names are refusing to go cold.'
+        : 'Behind you the abbey bell rings out of turn. Twelve grandmothers have already taken over the kitchens and put the novice monks to work peeling turnips.'
     case 5:
       return c.partner === 12
         ? 'Aurel sees you in the gallery. He quietly turns his ring inwards before the judge can see.'
@@ -1156,9 +1285,12 @@ export function echo(s) {
         : c.partner >= 0
           ? people[c.partner].name +
             ' is waiting on the quay, holding a lamp high enough for you to find your way home.'
-          : has('break')
-            ? 'The broken clock strikes thirteen.'
-            : 'Your double lets go of the minute hand.'
+          : c.ally >= 0
+            ? people[c.ally].name +
+              ' waits on the breakwater below, holding a storm lamp steady against the gale so you can find your way back down.'
+            : has('break')
+              ? 'The broken clock strikes thirteen.'
+              : 'Your double lets go of the minute hand.'
     default:
       return ''
   }
@@ -1287,7 +1419,7 @@ export function exchange(s, i) {
   const reactions = [
     'I saw the other Warden at the market. I almost called out your name. How do you want me to tell the difference?',
     'Do you still remember your first morning here? Write it down while you can. I’ll keep it for you.',
-    'They asked me to testify. I told them I’d seen you do a great many stupid things, and murder wasn’t one of them.',
+    'They asked me to testify. I told them I’d seen you do a great many stupid things, yet murder wasn’t one of them.',
     'There’s somebody on the other shore I’d give a lot to see again. I’m afraid of what I’d agree to if they asked.',
     'I packed food for two. If you see your other self up there, tell them there’s a place down here for them too.',
   ]

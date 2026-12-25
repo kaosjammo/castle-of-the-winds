@@ -45,3 +45,35 @@ test('older pages retain encounters, rescues and editable notes in both portable
   c.notes = 'broken'
   assert.throws(() => validate(s))
 })
+
+test('branches, regional bestiary families and partner allies earn bespoke journal entries', () => {
+  const branchEntries = new Set()
+  for (const depth of [0, 4, 8]) {
+    const s = fresh(61 + depth)
+    s.depth = depth
+    s.branch = {}
+    branchEntries.add(leaf(s, depth).prose[0])
+  }
+  assert.equal(branchEntries.size, 3)
+
+  const beastEntries = new Set()
+  for (let fam = 0; fam < 12; fam++) {
+    const s = fresh(70 + fam)
+    s.corpses = [{ type: 'beast' + fam + 't1', pos: s.pos }]
+    const text = leaf(s, 0).prose
+    assert.ok(text.length >= 2, 'missing beast trace for family ' + fam)
+    beastEntries.add(text[1])
+  }
+  assert.equal(beastEntries.size, 12)
+
+  const s = fresh(88)
+  s.started = true
+  coast(s).partner = 2
+  coast(s).ally = 2
+  assert.match(leaf(s, 0).prose.join(' '), /Mara insisted on coming down beside me/)
+
+  const platonic = fresh(89)
+  platonic.started = true
+  coast(platonic).ally = 2
+  assert.match(leaf(platonic, 0).prose.join(' '), /Mara has agreed to watch my back/)
+})

@@ -1,13 +1,13 @@
 import { ask } from './prompts.mjs?v=6.5'
-import { controller } from './controller.mjs?v=6.5'
-import { journal } from './journal.mjs?v=6'
-import { task } from './errands.mjs?v=5.4'
-import { score } from './score.js?v=6.3'
-import { living } from './coast.js?v=6.5'
-import { coast, unlocked, endings } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=6.5'
-import { creation } from './creation.js?v=6.3'
-import { portraits, portraitPos } from './portraits.mjs?v=6.3'
+import { controller } from './controller.mjs?v=6.6'
+import { journal } from './journal.mjs?v=6.6'
+import { task } from './errands.mjs?v=6.6'
+import { score } from './score.js?v=6.6'
+import { living } from './coast.js?v=6.6'
+import { coast, unlocked, endings, scenes } from './story.mjs?v=6.6'
+import { panels } from './panels.js?v=6.6'
+import { creation } from './creation.js?v=6.6'
+import { portraits, portraitPos } from './portraits.mjs?v=6.6'
 import {
   init,
   view,
@@ -15,9 +15,9 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=6.3'
-import { bundle } from './saves.mjs?v=6.3'
-import { saves } from './save-panel.js?v=6.5'
+} from './adventure.mjs?v=6.6'
+import { bundle } from './saves.mjs?v=6.6'
+import { saves } from './save-panel.js?v=6.6'
 import {
   fresh,
   enter,
@@ -35,7 +35,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=6.3'
+} from './game.mjs?v=6.6'
 import {
   width,
   height,
@@ -45,15 +45,15 @@ import {
   lore,
   objective,
   rumours,
-} from './world.mjs?v=5.4'
-import { draw, ready, impact, motion } from './render.js?v=6.3'
+} from './world.mjs?v=6.6'
+import { draw, ready, impact, motion } from './render.js?v=6.6'
 import {
   drawMinimap,
   minimapSnapshot,
   minimapCellFromPoint,
   viewportFraction,
   isDisguisedMimic,
-} from './minimap.mjs?v=6.3'
+} from './minimap.mjs?v=6.6'
 
 const $ = (id) => document.getElementById(id),
   map = $('map'),
@@ -1023,7 +1023,7 @@ function hub() {
           ? 'Trial complete.'
           : (endings[life.ending]?.[2] ??
             'Open Story to decide the fate of both shores.')
-        : 'The tide takes another warden.') +
+        : 'The tide claims another warden. The beacon waits in the dark.') +
       '</p><div class="end-stats"><span>Level ' +
       s.level +
       '</span><span>' +
@@ -1172,7 +1172,13 @@ function hub() {
     (s.custom
       ? 'Custom trial. Collect the ember and reach the stairs.'
       : unlocked(s)
-        ? 'A ship has returned carrying the dead. Open Story to continue the investigation.'
+        ? [
+            'A silent ship has returned carrying the dead. Open Story to continue the investigation.',
+            'Smoke rises from the abbey furnace in High Tor. Open Story to follow the trail.',
+            'The Winter Court has called your name. Open Story to answer the summons.',
+            'The drowned have convened beneath the swell. Open Story to face their parliament.',
+            'A brass clock ticks inside the Drowned Keep. Open Story before the last forty seconds run out.',
+          ][scenes[coast(s).choices.length]?.[0] ?? 0]
         : s.depth % 4 === 0
           ? lore[region]
           : rumours[s.depth]) +

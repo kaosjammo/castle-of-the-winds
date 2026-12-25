@@ -1,6 +1,6 @@
-import { coast, calendar, seasons, people } from './story.mjs?v=5.4'
-import { floors, objective, towns, rumours } from './world.mjs?v=5.4'
-import { task } from './errands.mjs?v=5.4'
+import { coast, calendar, seasons, people } from './story.mjs?v=6.6'
+import { floors, objective, towns, rumours } from './world.mjs?v=6.6'
+import { task } from './errands.mjs?v=6.6'
 
 const observations = [
   'I bought this book from a woman on the quay. She threw in a pencil when she saw the sword. “For the things you’ll want to remember,” she said. Funny thing to say to someone going underground.',
@@ -79,11 +79,16 @@ export function leaf(s, i) {
     : current && s.branch
       ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][Math.floor(i / 4)]
       : floors[i]
+  const branchNotes = [
+    'I’ve climbed into the hull of the wrecked brig. Barnacles line the cabin doors like teeth and every puddle tilts slightly uphill.',
+    'I’ve left the road for the Silent Abbey. The snow stops dead at the cloister arch, as if the weather itself remembers an old vow.',
+    'I’ve stepped off the causeway into the Dragon Ruins. Even the broken flagstones feel warm through my boots while ash hangs in the air like hearth dust.',
+  ]
   const prose = [
     s.custom
       ? 'I’ve drawn my own way through the dark this time. I wonder what I missed.'
       : current && s.branch
-        ? 'I’ve left the main passage. I marked the turning with chalk so I can find my way back.'
+        ? branchNotes[Math.floor(i / 4)]
         : observations[i],
   ]
   const recollection = memory[c.choices[i]]
@@ -100,10 +105,31 @@ export function leaf(s, i) {
     h: 'I silenced the Hollow Abbot. His choir kept singing until I shut the door.',
     k: 'I brought down the Drowned King. His crown rolled in a little circle, like a coin.',
   }
+  const familyTraces = [
+    'A pack of wolves cornered me by the archway. Even dead, their coats smelt of wet pine and iron.',
+    'A goblin archer kept retreating round the pillars until I ran out of patience and cornered it.',
+    'The troll kept knitting itself back together until I put fire to the wound. I won’t forget that smell in a hurry.',
+    'The slime split clean in half under my blade. One mess became two before I could draw breath.',
+    'The chest bit back. I’m tapping every lid with the flat of my blade from now on.',
+    'The necromancer raised one of its own dead before I could reach it. I made sure nothing else in that room got up twice.',
+    'The dragon’s embers stayed warm in the soot long after its wings went still. I warmed my fingers over them before moving on.',
+    'The reaver fought hardest once it started bleeding. I’m glad it didn’t have a second wind.',
+    'My blade rang off the golem’s ribs like a hammer on an anvil. My wrists are still buzzing.',
+    'The harpy snatched a handful of coin right out of my belt before I brought it down. I spent five minutes chasing pennies into the corners.',
+    'A bat tracked my lantern through three rooms before swooping out of the dark. Nasty little shadow.',
+    'Every bolt from the elemental left my mouth tasting of copper and drained my wards dry.',
+  ]
   const mark =
     dead.find((x) => ['v', 'h', 'k'].includes(x.type)) ||
     dead.find((x) => traces[x.type])
   if (mark) prose.push(traces[mark.type])
+  else {
+    const beast = dead.find((x) => /^beast(\d+)t/.test(x.type))
+    if (beast) {
+      const fam = Number(beast.type.match(/^beast(\d+)t/)[1])
+      if (familyTraces[fam]) prose.push(familyTraces[fam])
+    }
+  }
   if (i % 4 === 1 && s.rescues.includes(Math.floor(i / 4)))
     prose.push(
       [
@@ -121,6 +147,11 @@ export function leaf(s, i) {
     else if (s.end && !s.custom)
       prose.push(
         'The king is dead. My hand is on the lens. I wish somebody else could make this choice.',
+      )
+    else if (c.partner >= 0 && c.ally === c.partner)
+      prose.push(
+        people[c.partner].name +
+          ' insisted on coming down beside me. Half the corners of this book are already turned down with things we want to laugh about once we’re back in the sun.',
       )
     else if (c.ally >= 0)
       prose.push(

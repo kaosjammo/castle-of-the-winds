@@ -1,7 +1,7 @@
-import { people, scenes, endings } from './story.mjs?v=5.4'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=6.3'
-import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.4'
-import { portraitCount } from './portraits.mjs?v=6.3'
+import { people, scenes, endings } from './story.mjs?v=6.6'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=6.6'
+import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=6.6'
+import { portraitCount } from './portraits.mjs?v=6.6'
 
 const limit = 2000000
 const safe = (ok) => {

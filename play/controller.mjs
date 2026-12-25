@@ -1,5 +1,5 @@
 import { typeText } from './prompts.mjs?v=6.5'
-import { width } from './world.mjs?v=5.4'
+import { width } from './world.mjs?v=6.6'
 
 const keys = 'A B X Y LB RB LT RT View Menu L3 R3 Up Down Left Right'.split(' ')
 const steps = { Up: -width, Down: width, Left: -1, Right: 1 }

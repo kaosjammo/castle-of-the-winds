@@ -1,6 +1,6 @@
-import { width, height, dirs, random, chapter, generate } from './world.mjs?v=5.4'
+import { width, height, dirs, random, chapter, generate } from './world.mjs?v=6.6'
 import { magic, talents, backgrounds, beasts } from './codex.mjs?v=5.4'
-import { portraitCount } from './portraits.mjs?v=6.3'
+import { portraitCount } from './portraits.mjs?v=6.6'
 
 export const startBase = {
   Strength: 4,
@@ -563,9 +563,9 @@ export function extra(s, a, note, stats) {
     s.flags['rumour' + chapter(s)] = true
     return msg(
       [
-        'The wreck still holds Widowfang. It heals its bearer with every kill.',
-        'Winterheart at the old abbey can turn aside venom.',
-        'The ruined tower hides the Crown of Dawn. It restores mana.',
+        'Sailors swear the wrecked brig still holds Widowfang, a blade that drinks vitality from every foe it fells.',
+        'The monks whispered that Winterheart still lies inside the Silent Abbey, a charm cold enough to freeze venom in the vein.',
+        'Old charts say the Crown of Dawn survived the fire in the Dragon Ruins, quietly refilling its bearer’s mana as they walk.',
       ][chapter(s)],
     )
   }
