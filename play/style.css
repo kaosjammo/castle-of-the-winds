@@ -3261,3 +3261,57 @@ body.using-pad dialog[id][open] {
     margin-inline: auto;
   }
 }
+
+/* System file pickers cannot be navigated through the web Gamepad API.
+   Named saves and portable codes stay available in controller mode. */
+.using-pad .file-pick,
+.using-pad #download,
+.using-pad #slots [data-download] {
+  display: none;
+}
+.pad-prompt {
+  width: min(95vw, 510px);
+  text-align: center;
+}
+.pad-prompt button {
+  margin: 3px;
+}
+#padKeys output {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 4.6em;
+  min-height: 2.6em;
+  padding: 8px;
+  margin: 12px 0;
+  overflow: auto;
+  background: #080a0f;
+  color: #fff1cb;
+  text-align: left;
+  font: 17px/1.4 monospace;
+}
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+.key-grid button {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  height: clamp(32px, 6vh, 44px);
+  font: 18px monospace;
+  text-transform: none;
+}
+.key-actions {
+  margin-top: 10px;
+}
+.key-actions [data-key='done'] {
+  background: #634119;
+}
+.using-pad #editor [data-pad-focus] {
+  outline: 3px solid #ffe08e;
+  outline-offset: -2px;
+  background: #713c18;
+  color: white;
+}

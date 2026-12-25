@@ -56,3 +56,50 @@ test('spatial navigation prefers aligned controls and bumpers wrap', () => {
   assert.equal(neighbour(items, items[0], 'LB'), items[3])
   assert.equal(neighbour(items, items[3], 'RB'), items[0])
 })
+
+import { rows, ask } from './play/prompts.mjs'
+import { readFileSync } from 'node:fs'
+
+test('the controller keyboard covers save and dungeon code alphabets', () => {
+  const keys = rows.join('')
+  for (const character of 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_=.#@*>^')
+    assert.ok((keys + keys.toUpperCase()).includes(character), character)
+})
+
+test('all gameplay decisions use in-game confirmations', () => {
+  for (const name of ['coast', 'ui', 'panels', 'save-panel']) {
+    const source = readFileSync('play/' + name + '.js', 'utf8')
+    assert.doesNotMatch(source, /\b(?:confirm|prompt|alert)\s*\(/)
+  }
+})
+
+test('confirm and cancel resolve before the browser delivers a close event', async (t) => {
+  const buttons = []
+  const original = globalThis.document
+  t.after(() => {
+    if (original) globalThis.document = original
+    else delete globalThis.document
+  })
+  globalThis.document = {
+    body: { append() {} },
+    createElement(tag) {
+      const el = {
+        append() {},
+        setAttribute() {},
+        addEventListener() {},
+        showModal() {},
+        close() {},
+      }
+      if (tag === 'button') buttons.push(el)
+      return el
+    },
+  }
+  for (const accepted of [false, true]) {
+    buttons.length = 0
+    const decision = ask('Restore?')
+    assert.equal(buttons[0].textContent, 'Cancel')
+    assert.equal(buttons[0].autofocus, true)
+    buttons[Number(accepted)].onclick()
+    assert.equal(await decision, accepted)
+  }
+})
