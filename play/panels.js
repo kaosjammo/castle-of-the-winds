@@ -1,7 +1,7 @@
-import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.3'
-import { item, label, spells, monsters, fresh } from './game.mjs?v=5.3'
-import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs?v=5.3'
-import { mass, capacity } from './adventure.mjs?v=5.3'
+import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
+import { item, label, spells, monsters, fresh } from './game.mjs?v=5.4'
+import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs?v=5.4'
+import { mass, capacity } from './adventure.mjs?v=5.4'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',
@@ -402,7 +402,7 @@ function guild(s) {
         s.kills +
         ' monsters slain, ' +
         s.rescues.length +
-        ' missing villagers returned. ' +
+        ' lost echoes returned. ' +
         s.museum.length +
         ' exhibits are on display.</p>',
     ) +

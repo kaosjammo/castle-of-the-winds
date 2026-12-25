@@ -1,6 +1,6 @@
-import { people, scenes, endings } from './story.mjs?v=5.3'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=5.3'
-import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.3'
+import { people, scenes, endings } from './story.mjs?v=5.4'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=5.4'
+import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.4'
 
 const limit = 2000000
 const safe = (ok) => {
@@ -325,6 +325,11 @@ export function validate(s) {
       for (const field of ['trust', 'respect', 'resent', 'attraction'])
         safe(within(b[field], 1e10))
     }
+    if (c.tracking !== undefined)
+      safe(
+        within(c.tracking, people.length - 1) &&
+          c.bonds[c.tracking]?.quest === 1,
+      )
     safe(c.partner === -1 || (within(c.partner, 12) && c.bonds[c.partner]))
     safe(
       c.ally === -1 || (within(c.ally, people.length - 1) && c.bonds[c.ally]),

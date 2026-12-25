@@ -1,6 +1,7 @@
-import { letters, answer, farewell } from './memories.mjs?v=5.3'
-import { atmosphere } from './cinema.js?v=5.3'
-import { stats } from './game.mjs?v=5.3'
+import { task, follow } from './errands.mjs?v=5.4'
+import { letters, answer, farewell } from './memories.mjs?v=5.4'
+import { atmosphere } from './cinema.js?v=5.4'
+import { stats } from './game.mjs?v=5.4'
 import {
   outings,
   outing,
@@ -32,8 +33,8 @@ import {
   calendar,
   seasons,
   location,
-} from './story.mjs?v=5.3'
-import { towns } from './world.mjs?v=5.3'
+} from './story.mjs?v=5.4'
+import { towns } from './world.mjs?v=5.4'
 const $ = (id) => document.getElementById(id)
 const button = (a, t, disabled = false) =>
   `<button data-life="${a}" ${disabled ? 'disabled' : ''}>${t}</button>`
@@ -113,6 +114,7 @@ export function living(get, render, pause, current, music) {
     'Ledger',
     'Village',
     'People',
+    'Quests',
     'Home',
     'Calendar',
     'Timeline',
@@ -218,6 +220,17 @@ export function living(get, render, pause, current, music) {
       places[place] +
       '</h3>' +
       ids
+        .filter(
+          ({ i }) =>
+            c.bonds[i]?.quest === 0 &&
+            task(s, i).ready &&
+            task(s, i).place === place,
+        )
+        .map(({ i, p }) =>
+          button('inspect:' + i, task(s, i).label + ' · ' + p.name),
+        )
+        .join('') +
+      ids
         .filter(({ i }) => location(s, i) === place)
         .map(({ p, i }) => button('meet:' + i, p.name + ' · ' + p.job))
         .join('') +
@@ -227,6 +240,45 @@ export function living(get, render, pause, current, music) {
       (place === 6 ? button('pick', 'Gather wildflowers') : '') +
       button('wait', 'Wait until next period') +
       button('sleep', 'Sleep until morning')
+    )
+  }
+  function questCard(s, i) {
+    const t = task(s, i),
+      b = bond(s, i)
+    if (!t) return '<p>Favours complete · ' + people[i].name + '</p>'
+    if (!t.ready)
+      return '<small>Next favour at ' + (2 + 3 * b.quest) + ' hearts.</small>'
+    const directions = b.clue ? 'You found ' + t.object + '.' : t.goal
+    return (
+      '<h3>' +
+      people[i].name +
+      ' · Favour ' +
+      (1 + b.quest) +
+      ' of 3</h3><p>' +
+      directions +
+      '</p>' +
+      (b.quest === 0
+        ? button('visitSite:' + i, 'Go to ' + places[t.place])
+        : b.quest === 1
+          ? b.clue
+            ? button('deliver:' + i, 'Hand over the find')
+            : s.end
+              ? ''
+              : button(
+                  'track:' + i,
+                  coast(s).tracking === i
+                    ? 'Tracking in the dungeon'
+                    : 'Mark on dungeon map',
+                  coast(s).tracking === i,
+                )
+          : t.options
+              .map((title, j) =>
+                button(
+                  'resolve:' + i + ':' + j,
+                  title + ' · ' + (j ? '2 trust' : '1 reputation'),
+                ),
+              )
+              .join(''))
     )
   }
   function person(s, c) {
@@ -276,10 +328,11 @@ export function living(get, render, pause, current, music) {
       (keepsake(s, who) ? '<p>Kept close · ' + keepsake(s, who) + '</p>' : '') +
       button('talk', 'Talk', b.talk === c.day) +
       button('gift', 'Give ' + p.gift, b.gift === c.day) +
-      (quest
+      questCard(s, who) +
+      (quest && b.quest < 2 && !b.clue
         ? button(
             'help',
-            quest.request + ' · ' + quest.cost,
+            'Send supplies instead · ' + quest.cost,
             b.friend < 2 + 3 * b.quest,
           )
         : '') +
@@ -474,7 +527,36 @@ export function living(get, render, pause, current, music) {
               '</p>',
           )
           .join('') || 'Your decisions will appear here.'
-    else if (!active)
+    else if (page === 'Quests') {
+      const available = people
+        .map((p, i) => i)
+        .filter(
+          (i) =>
+            c.bonds[i]?.friend >= 2 &&
+            c.bonds[i].quest < 3 &&
+            task(s, i).ready &&
+            (i !== 12 || c.secret),
+        )
+      content =
+        '<p>Favours completed · ' +
+        Object.values(c.bonds).reduce((sum, b) => sum + b.quest, 0) +
+        ' / 138</p>' +
+        (available.length
+          ? available
+              .map((i) =>
+                active
+                  ? questCard(s, i)
+                  : '<p>' +
+                    people[i].name +
+                    ' · ' +
+                    (c.bonds[i].clue
+                      ? 'Return to town with your find.'
+                      : task(s, i).goal) +
+                    '</p>',
+              )
+              .join('')
+          : '<p>Meet someone in town. Favours open at two, five and eight hearts.</p>')
+    } else if (!active)
       content = '<p>Return to town to spend time with residents.</p>'
     else if (page === 'Village' || page === 'People') {
       content =
@@ -589,6 +671,7 @@ export function living(get, render, pause, current, music) {
     if (
       key === 'choice' ||
       key === 'ink' ||
+      key === 'resolve' ||
       [
         'listen',
         'advise',
@@ -607,9 +690,11 @@ export function living(get, render, pause, current, music) {
         const label =
           key === 'choice'
             ? scenes[c.choices.length][2]
-            : key === 'ink'
-              ? letters[entry][0]
-              : people[who].name + ' · ' + e.target.textContent
+            : key === 'resolve'
+              ? people[n].name + ' · Final favour'
+              : key === 'ink'
+                ? letters[entry][0]
+                : people[who].name + ' · ' + e.target.textContent
         list.unshift({
           name: 'Before ' + label,
           when: new Date().toISOString(),
@@ -620,7 +705,23 @@ export function living(get, render, pause, current, music) {
         if (!confirm('No space for a decision save. Continue anyway?')) return
       }
     }
-    if (key === 'leaf') {
+    if (key === 'visitSite') {
+      place = task(s, n).place
+      town = people[n].town
+      page = 'Village'
+    } else if (['inspect', 'deliver', 'resolve', 'track'].includes(key)) {
+      message = follow(
+        s,
+        n,
+        key,
+        key === 'resolve' ? Number(a.split(':')[2]) : place,
+      )
+      if (key !== 'track') {
+        who = n
+        town = people[n].town
+        page = 'Visit'
+      }
+    } else if (key === 'leaf') {
       entry = n
       page = 'Ledger'
       result = false

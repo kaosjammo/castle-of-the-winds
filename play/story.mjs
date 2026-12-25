@@ -599,10 +599,18 @@ export function social(s, i, action) {
         : 'You remembered what I like. Thank you.',
     )
   }
-  if (action === 'help' && b.quest < 3 && b.friend >= 2 + b.quest * 3) {
+  if (
+    (action === 'help' || action === 'completeTrail') &&
+    b.quest < 3 &&
+    b.friend >= 2 + b.quest * 3
+  ) {
     const { cost, line } = favour(i, b.quest)
-    if (!s[cost]) return 'Bring one ' + cost + '.'
-    s[cost]--
+    if (action === 'help') {
+      if (!s[cost]) return 'Bring one ' + cost + '.'
+      s[cost]--
+    }
+    if (c.tracking === i) delete c.tracking
+    delete b.clue
     b.quest++
     b.respect += 2
     b.trust++

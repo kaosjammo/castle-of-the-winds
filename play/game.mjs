@@ -1,4 +1,5 @@
-import { bond, coast, tick, people } from './story.mjs?v=5.3'
+import { searchTrail } from './errands.mjs?v=5.4'
+import { bond, coast, tick, people } from './story.mjs?v=5.4'
 import {
   init,
   remember,
@@ -12,8 +13,8 @@ import {
   upkeep,
   extra,
   distance,
-} from './adventure.mjs?v=5.3'
-import { magic, beasts, tomes } from './codex.mjs?v=5.3'
+} from './adventure.mjs?v=5.4'
+import { magic, beasts, tomes } from './codex.mjs?v=5.4'
 import {
   generate,
   width,
@@ -23,7 +24,7 @@ import {
   objective,
   floors,
   towns,
-} from './world.mjs?v=5.3'
+} from './world.mjs?v=5.4'
 export const monsters = {
   ...beasts,
   r: ['Grave rat', 1, 7, 3, 'Bites at close range'],
@@ -580,6 +581,10 @@ function perform(s, a) {
     return
   }
   if (extra(s, a, note, stats)) {
+    if (a === 'Search') {
+      const clue = searchTrail(s)
+      if (clue) note(s, clue)
+    }
     if (!s.town && ['Search', 'Breach', 'Collapse'].includes(a)) {
       s.turn++
       enemies(s, v)

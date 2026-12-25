@@ -1,8 +1,9 @@
-import { view, distance } from './adventure.mjs?v=5.3'
+import { marker } from './errands.mjs?v=5.4'
+import { view, distance } from './adventure.mjs?v=5.4'
 export const sheet = new Image()
 sheet.src = 'beasts.png'
-import { width, chapter } from './world.mjs?v=5.3'
-import { monsters, item } from './game.mjs?v=5.3'
+import { width, chapter } from './world.mjs?v=5.4'
+import { monsters, item } from './game.mjs?v=5.4'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),
@@ -231,6 +232,20 @@ export function draw(ctx, s, dx = 0, dy = 0) {
       ctx.fillStyle = seen.has(i) ? '#03061195' : '#050608'
       ctx.fillRect(x(i), y(i), 80, 80)
     }
+  const clue = marker(s)
+  if (clue >= 0) {
+    const u = x(clue) + 40,
+      v = y(clue) + 40
+    ctx.save()
+    ctx.translate(u, v)
+    ctx.rotate(Math.PI / 4)
+    ctx.lineWidth = 4
+    ctx.strokeStyle = '#ffe09a'
+    ctx.shadowColor = '#ed9210'
+    ctx.shadowBlur = 14
+    ctx.strokeRect(-23, -23, 46, 46)
+    ctx.restore()
+  }
   ctx.strokeStyle = s.ward ? '#a7deff' : '#f6d17b'
   ctx.lineWidth = 2
   ctx.strokeRect(x(s.pos) + 1, y(s.pos) + 1, 78, 78)

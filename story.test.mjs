@@ -222,3 +222,45 @@ test('a later separation cannot rewrite the ending already witnessed', () => {
   social(s, 12, 'split')
   assert.match(c.afterword, /pulse/)
 })
+import { task, follow, marker } from './play/errands.mjs'
+import { enter, act } from './play/game.mjs'
+import { people } from './play/story.mjs'
+test('every resident has a unique street clue, a searchable landmark and two resolutions', async () => {
+  const labels = new Set()
+  for (const [i, p] of people.entries()) {
+    const s = fresh(100 + i),
+      c = coast(s)
+    c.secret = true
+    c.furthest = 11
+    const b = bond(s, i)
+    const first = task(s, i)
+    assert.equal(follow(s, i, 'inspect', first.place), '')
+    b.friend = 8
+    assert.equal(follow(s, i, 'inspect', (first.place + 1) % 9), '')
+    assert.ok(follow(s, i, 'inspect', first.place), p.name)
+    assert.ok(follow(s, i, 'track'))
+    assert.equal(follow(s, i, 'deliver'), '')
+    const t = task(s, i)
+    labels.add(t.label)
+    labels.add(t.object)
+    enter(s, t.depth)
+    assert.equal(s.map[marker(s)], 'C')
+    s.foes = []
+    s.pos = marker(s)
+    act(s, 'Search')
+    assert.ok(b.clue, p.name)
+    assert.equal(marker(s), -1)
+    act(s, 'Town')
+    assert.ok(follow(s, i, 'deliver'))
+    for (const j of [0, 1]) {
+      const copy = structuredClone(s)
+      const before = copy.rep[p.town]
+      assert.match(follow(copy, i, 'resolve', j), j ? /Trust/ : /reputation/)
+      assert.equal(copy.rep[p.town], before + Number(j === 0))
+      assert.equal(copy.coast.bonds[i].quest, 3)
+      assert.equal(follow(copy, i, 'resolve', j), '')
+      validate(copy)
+    }
+  }
+  assert.equal(labels.size, people.length * 2)
+})

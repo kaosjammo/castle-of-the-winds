@@ -11,6 +11,7 @@ A ship brings home the dead. One of them is you. **Story ◆** opens the next sc
 In town open **Living Coast → Village** to explore the streets or use **People** to find someone directly. Return to earlier towns from the same menu. Each day has four periods. Travel between floors, dungeon turns, conversation and dates advance time. A year has four 28-day seasons with festivals on days 7, 14 and 26.
 
 - Talk, give a favourite gift or help out. At five hearts you can invite a resident on expeditions. At eight hearts each potential partner has a personal decision, including on the friendship path.
+- **Quests** tracks 46 three-part stories, one per resident. At two hearts, investigate a street clue. At five, mark a find on the dungeon map and use **Search** within one step of the gold diamond. Return it to its owner. At eight, choose between town reputation and personal trust. Supplies can cover the first two tasks if you prefer to stay in town.
 - Flirting is optional. Starting a relationship takes six hearts and two attraction. You can date one person at a time. Move into a cottage together, propose, marry or adopt. A clue to the hidden resident is in the cellar.
 - **Home** has a communal garden. Plant turnips and herbs, harvest after two mornings and cook stew. Buy a cottage for pets, livestock and furnishings.
 - Story decisions and major relationship milestones create local snapshots in **Saves**. Export any you want to keep. Backups and codes include the current calendar, home, relationships and story progress.
@@ -55,4 +56,4 @@ Run `python3 -m http.server 8000 --directory play` and open http://localhost:800
 
 ## Licence and credits
 
-[MIT](LICENSE) covers this project’s original work. Illustrations and sprite sheets were generated for the game with OpenAI image generation. The dungeon ambience was generated with Sound. No original Castle of the Winds game files are distributed.
+[MIT](LICENSE) covers this project’s original work. Illustrations and sprite sheets were generated for the game with OpenAI image generation. The dungeon ambience and four instrumental themes were generated with Sound. No original Castle of the Winds game files are distributed.

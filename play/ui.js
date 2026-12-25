@@ -1,7 +1,8 @@
-import { score } from './score.js?v=5.3'
-import { living } from './coast.js?v=5.3'
-import { coast, unlocked, endings } from './story.mjs?v=5.3'
-import { panels } from './panels.js?v=5.3'
+import { task } from './errands.mjs?v=5.4'
+import { score } from './score.js?v=5.4'
+import { living } from './coast.js?v=5.4'
+import { coast, unlocked, endings } from './story.mjs?v=5.4'
+import { panels } from './panels.js?v=5.4'
 import {
   init,
   view,
@@ -9,10 +10,10 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=5.3'
-import { magic } from './codex.mjs?v=5.3'
-import { bundle } from './saves.mjs?v=5.3'
-import { saves } from './save-panel.js?v=5.3'
+} from './adventure.mjs?v=5.4'
+import { magic } from './codex.mjs?v=5.4'
+import { bundle } from './saves.mjs?v=5.4'
+import { saves } from './save-panel.js?v=5.4'
 import {
   fresh,
   enter,
@@ -30,7 +31,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=5.3'
+} from './game.mjs?v=5.4'
 import {
   width,
   height,
@@ -41,8 +42,8 @@ import {
   objective,
   missing,
   rumours,
-} from './world.mjs?v=5.3'
-import { draw, ready, sprite, impact, motion } from './render.js?v=5.3'
+} from './world.mjs?v=5.4'
+import { draw, ready, sprite, impact, motion } from './render.js?v=5.4'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d')
@@ -79,7 +80,8 @@ function hint() {
       s.ward ? 'Ward ' + s.ward : '',
       s.effects.hide ? 'Hidden ' + s.effects.hide : '',
       s.effects.summon ? 'Summon ' + s.effects.summon : '',
-      'Walk into enemies to attack. Step onto loot to collect it.',
+      (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
+        'Walk into enemies to attack. Step onto loot to collect it.',
     ]
       .filter(Boolean)
       .join(' · ')
