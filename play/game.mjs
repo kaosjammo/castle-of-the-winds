@@ -1,4 +1,4 @@
-import { searchTrail } from './errands.mjs?v=5.4'
+import { searchTrail } from './errands.mjs?v=6.6'
 import { bond, coast, tick, people } from './story.mjs?v=6.6'
 import {
   init,

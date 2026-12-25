@@ -1,7 +1,7 @@
 import { ask, rememberCode } from './prompts.mjs?v=6.5'
 import { people, calendar, seasons } from './story.mjs?v=6.6'
-import { backup, decode, code } from './saves.mjs?v=6.3'
-import { saveLocation } from './saves.mjs?v=6.3'
+import { backup, decode, code } from './saves.mjs?v=6.6'
+import { saveLocation } from './saves.mjs?v=6.6'
 export function saves(current, replace, pause) {
   const $ = (id) => document.getElementById(id),
     dlg = $('saves'),

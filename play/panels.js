@@ -1,6 +1,6 @@
 import { ask, rememberCode } from './prompts.mjs?v=6.5'
 import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=6.6'
-import { item, label, spells, monsters, fresh } from './game.mjs?v=6.3'
+import { item, label, spells, monsters, fresh } from './game.mjs?v=6.6'
 import {
   magic,
   perks,

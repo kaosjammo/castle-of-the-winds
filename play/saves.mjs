@@ -1,5 +1,5 @@
 import { people, scenes, endings } from './story.mjs?v=6.6'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=6.3'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=6.6'
 import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=6.6'
 import { portraitCount } from './portraits.mjs?v=6.6'
 

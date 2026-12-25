@@ -1,9 +1,9 @@
-import { marker } from './errands.mjs?v=5.4'
+import { marker } from './errands.mjs?v=6.6'
 import { view, distance } from './adventure.mjs?v=6.6'
 export const sheet = new Image()
 sheet.src = 'beasts.png'
 import { width, chapter } from './world.mjs?v=6.6'
-import { monsters, item } from './game.mjs?v=6.3'
+import { monsters, item } from './game.mjs?v=6.6'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),

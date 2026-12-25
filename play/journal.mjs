@@ -1,6 +1,6 @@
 import { coast, calendar, seasons, people } from './story.mjs?v=6.6'
 import { floors, objective, towns, rumours } from './world.mjs?v=6.6'
-import { task } from './errands.mjs?v=5.4'
+import { task } from './errands.mjs?v=6.6'
 
 const observations = [
   'I bought this book from a woman on the quay. She threw in a pencil when she saw the sword. “For the things you’ll want to remember,” she said. Funny thing to say to someone going underground.',
@@ -109,7 +109,7 @@ export function leaf(s, i) {
     'A pack of wolves cornered me by the archway. Even dead, their coats smelt of wet pine and iron.',
     'A goblin archer kept retreating round the pillars until I ran out of patience and cornered it.',
     'The troll kept knitting itself back together until I put fire to the wound. I won’t forget that smell in a hurry.',
-    'The slime split clean in two under my blade. One mess became two before I could draw breath.',
+    'The slime split clean in half under my blade. One mess became two before I could draw breath.',
     'The chest bit back. I’m tapping every lid with the flat of my blade from now on.',
     'The necromancer raised one of its own dead before I could reach it. I made sure nothing else in that room got up twice.',
     'The dragon’s embers stayed warm in the soot long after its wings went still. I warmed my fingers over them before moving on.',

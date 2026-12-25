@@ -15,7 +15,7 @@ export const scenes = [
     [
       'Cut the rope',
       'twin',
-      'Your blade parts the hemp with a wet snap. Your double drops onto your shoulders, breathes a single name into your ear and grips your coat as the whole square drops six feet beneath you.',
+      'Your blade parts the hemp with a wet snap. Your double drops onto your shoulders, breathes a single name into your ear and grips your coat as the whole square falls six feet beneath you.',
     ],
     [
       'Catch the tooth',
@@ -57,7 +57,7 @@ export const scenes = [
     [
       'Save the surgeon',
       'mara',
-      'The window blows inward in a sheet of salt glass. You tackle Mara through the pantry door as sparks hiss across the tiles. “That was my last decent apron,” she says, yet she keeps hold of your hand all the way to the street.',
+      'The window blows inwards in a sheet of salt glass. You tackle Mara through the pantry door as sparks hiss across the tiles. “That was my last decent apron,” she says, yet she keeps hold of your hand all the way to the street.',
     ],
   ],
   [
@@ -237,7 +237,7 @@ export const endings = [
   [
     'Crown yourself',
     'An obedient sea',
-    'You set the Warden’s seal against the glass and speak the coast to heel. The breakers fold flat at the breakwater and every neighbour on the beach drops silently to one knee. You spend a long, windless lifetime scouring old grammars and dead oaths for the single plain sentence that will give them back their own weight and let them stand.',
+    'You set the Warden’s seal against the glass and speak the coast to heel. The waves fold flat at the breakwater and every neighbour on the beach drops silently to one knee. You spend a long, windless lifetime scouring old grammars and dead oaths for the single plain sentence that will give them back their own weight and let them stand.',
     'authority',
   ],
   [
@@ -255,7 +255,7 @@ export const endings = [
   [
     'Burn the contract',
     'No more Wardens',
-    'You feed the king’s parchment into the touch-holes of the shore battery and strike the match yourself. Ash drifts over Greyhaven like warm snow as the Warden’s order collapses before breakfast, leaving nobody left to sign a forty-year bargain ever again. Up in the attic your double pulls the quilt over their ears and sleeps straight through the entire revolution.',
+    'You feed the king’s parchment into the touch-holes of the shore battery and strike the match yourself. Ash drifts over Greyhaven like warm snow as the Warden’s order collapses before breakfast, leaving nobody to sign a forty-year bargain ever again. Up in the attic your double pulls the quilt over their ears and sleeps straight through the entire revolution.',
     'break',
   ],
   [
@@ -1003,7 +1003,7 @@ const friendEpilogues = [
   'Runa teaches half the harbour children to read her new charts from your garden bench, her compass lying steady at last.',
   'Kasper sends round a wax-sealed breakfast invitation every week. The postscript always reminds you to bring the good butter.',
   'Freya’s company still salutes you with their left hands whenever you pass the wharf. She always saves you the seat furthest from the door.',
-  'Every Thursday a suspiciously heavy cabbage turns up on your doorstep, stuffed with fresh herbs, local gossip and the occasional bewildered snail.',
+  'Every Thursday Njal leaves a suspiciously heavy cabbage on your doorstep, stuffed with fresh herbs, local gossip and the occasional bewildered snail.',
   'Aurel keeps a cracked teapot of thriving rosemary on your windowsill. Whenever the tide turns, the two of you trade stories from opposite ends of three centuries.',
 ]
 export function epilogue(s) {
@@ -1020,12 +1020,17 @@ export function epilogue(s) {
     c.ally >= 0 && c.ally < friendEpilogues.length
       ? c.ally
       : Object.entries(c.bonds)
-          .filter(([id, b]) => Number(id) < friendEpilogues.length && b.friend >= 5)
+          .filter(
+            ([id, b]) =>
+              Number(id) < friendEpilogues.length &&
+              b.friend >= 5 &&
+              b.status !== 'Separated',
+          )
           .sort((a, b) => b[1].friend - a[1].friend || b[1].trust - a[1].trust)
           .map(([id]) => Number(id))[0]
   if (closest != null) return friendEpilogues[closest]
   if (s.rescues.length >= 3)
-    return 'The door to your cottage stays open to old friends. Every evening Edda, Tor and Runa leave a fresh lantern burning on the quay in your honour.'
+    return 'The door to your cottage stays open to old friends. Every evening Edda, Tor and Runa leave a fresh lantern burning along the coast in your honour.'
   return 'The door to your cottage stays open to old friends with a spare mug always waiting beside the kettle.'
 }
 

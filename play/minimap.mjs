@@ -1,7 +1,7 @@
 import { width, height } from './world.mjs?v=6.6'
 import { view, distance } from './adventure.mjs?v=6.6'
-import { monsters } from './game.mjs?v=6.3'
-import { marker } from './errands.mjs?v=5.4'
+import { monsters } from './game.mjs?v=6.6'
+import { marker } from './errands.mjs?v=6.6'
 
 const terrainColours = {
   water: '#2b7da8',

@@ -1,8 +1,8 @@
 import { ask } from './prompts.mjs?v=6.5'
-import { task, follow } from './errands.mjs?v=5.4'
+import { task, follow } from './errands.mjs?v=6.6'
 import { letters, answer, farewell } from './memories.mjs?v=6.6'
 import { atmosphere } from './cinema.js?v=5.4'
-import { stats } from './game.mjs?v=6.3'
+import { stats } from './game.mjs?v=6.6'
 import {
   outings,
   outing,

@@ -71,4 +71,9 @@ test('branches, regional bestiary families and partner allies earn bespoke journ
   coast(s).partner = 2
   coast(s).ally = 2
   assert.match(leaf(s, 0).prose.join(' '), /Mara insisted on coming down beside me/)
+
+  const platonic = fresh(89)
+  platonic.started = true
+  coast(platonic).ally = 2
+  assert.match(leaf(platonic, 0).prose.join(' '), /Mara has agreed to watch my back/)
 })
