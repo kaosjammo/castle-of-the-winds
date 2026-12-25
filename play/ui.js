@@ -3,7 +3,7 @@ import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=5.4'
 import { living } from './coast.js?v=6'
 import { coast, unlocked, endings } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=6'
+import { panels } from './panels.js?v=6.2'
 import {
   init,
   view,
@@ -81,27 +81,38 @@ function bar(title, value, max, colour) {
   return `<div class="bar"><i style="--colour:${colour};width:${(100 * value) / max}%"></i><span>${title} &nbsp; ${value} / ${max}</span></div>`
 }
 function hint() {
-  return (
-    s.end ||
-    [
-      s.stone ? 'Stone skin ' + s.stone : '',
-      s.poison ? 'Poison ' + s.poison : '',
-      s.ward ? 'Ward ' + s.ward : '',
-      s.effects.hide ? 'Hidden ' + s.effects.hide : '',
-      s.effects.summon ? 'Summon ' + s.effects.summon : '',
-      (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
-        'Walk into enemies to attack. Step onto loot to collect it.',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  )
+  if (s.end) return s.end
+  const nearby = s.foes.find((f) => distance(s.pos, f.pos) === 1)
+  return [
+    nearby
+      ? (nearby.ghost ? 'Echo of ' + nearby.ghost : monsters[nearby.type][0]) +
+        ' · ' +
+        nearby.hp +
+        ' HP · ' +
+        monsters[nearby.type][4]
+      : '',
+    s.stone ? 'Stone skin ' + s.stone : '',
+    s.poison ? 'Poison ' + s.poison : '',
+    s.ward ? 'Ward ' + s.ward : '',
+    s.effects.hide ? 'Hidden ' + s.effects.hide : '',
+    s.effects.summon ? 'Summon ' + s.effects.summon : '',
+    (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
+      (nearby
+        ? ''
+        : 'Walk into enemies to attack. Step onto loot to collect it.'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 function icon(name) {
   if (s.relics[name]?.known === false) return '<i class="sealed">?</i>'
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
-let closeView = matchMedia('(max-width: 620px)').matches,
+const compactScreen = () =>
+  matchMedia('(max-width: 620px), (pointer: coarse)').matches
+let closeView = compactScreen(),
+  manualZoom = false,
   minimapOpen = true,
   minimapHover = -1
 try {
@@ -161,6 +172,7 @@ function centre() {
   const view = $('viewport')
   view.classList.toggle('zoomed', closeView)
   $('zoom').textContent = closeView ? 'Full' : 'Zoom'
+  $('zoom').setAttribute('aria-pressed', String(closeView))
   if (closeView) {
     view.scrollLeft =
       (((s.pos % width) + 0.5) * map.clientWidth) / width - view.clientWidth / 2
@@ -178,10 +190,14 @@ $('viewport').addEventListener(
   { passive: true },
 )
 $('zoom').onclick = () => {
+  manualZoom = true
   closeView = !closeView
   centre()
 }
-window.addEventListener('resize', centre)
+window.addEventListener('resize', () => {
+  if (!manualZoom) closeView = compactScreen()
+  centre()
+})
 function render() {
   init(s)
   const life = coast(s)
@@ -224,8 +240,13 @@ function render() {
     ][chapter(s)]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
+  $('inspect').classList.remove('pinned')
   $('travelVitals').innerHTML =
-    bar('Health', s.hp, v.HP, '#922d20') + bar('Mana', s.mp, v.MP, '#264f83')
+    bar('Health', s.hp, v.HP, '#922d20') +
+    bar('Mana', s.mp, v.MP, '#264f83') +
+    (s.points
+      ? `<button id="jumpStats" type="button" title="Spend attribute points">+${s.points} pts</button>`
+      : '')
   $('inspect').textContent = hint()
   $('hero').innerHTML =
     `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
@@ -318,8 +339,9 @@ function render() {
       )
       .join('') +
     '</div>'
+  const coarse = matchMedia('(pointer: coarse)').matches
   for (const b of document.querySelectorAll('#gear button,#pack button')) {
-    b.draggable = !b.disabled
+    b.draggable = !coarse && !b.disabled
     b.ondragstart = (e) =>
       e.dataTransfer.setData('text/plain', b.dataset.action)
     b.ondragover = (e) => e.preventDefault()
@@ -469,31 +491,231 @@ function describe(i) {
             : hint()))
   )
 }
+let holdInspect,
+  touchStart = null,
+  suppressMapClickUntil = 0
+const activePointers = new Set()
+map.oncontextmenu = (e) => {
+  if (touchStart || performance.now() < suppressMapClickUntil)
+    e.preventDefault()
+}
+map.onpointerdown = (e) => {
+  suppressMapClickUntil = 0
+  if (e.pointerType === 'mouse') return
+  activePointers.add(e.pointerId)
+  if (activePointers.size > 1) {
+    clearTimeout(holdInspect)
+    touchStart = null
+    suppressMapClickUntil = performance.now() + 500
+    return
+  }
+  clearTimeout(holdInspect)
+  const startCell = cell(e)
+  touchStart = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    cell: startCell,
+    inspected: false,
+  }
+  holdInspect = setTimeout(() => {
+    if (!touchStart || touchStart.id !== e.pointerId) return
+    touchStart.inspected = true
+    suppressMapClickUntil = performance.now() + 500
+    $('inspect').textContent = describe(startCell)
+    $('inspect').classList.add('pinned')
+  }, 360)
+}
+map.onpointermove = (e) => {
+  if (e.pointerType === 'mouse') {
+    $('inspect').classList.remove('pinned')
+    $('inspect').textContent = describe(cell(e))
+    return
+  }
+  if (
+    touchStart &&
+    e.pointerId === touchStart.id &&
+    Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 14
+  )
+    clearTimeout(holdInspect)
+}
+map.onpointerup = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (!touchStart || e.pointerId !== touchStart.id) return
+  clearTimeout(holdInspect)
+  const start = touchStart
+  touchStart = null
+  if (start.inspected) {
+    suppressMapClickUntil = performance.now() + 450
+    return
+  }
+  const dx = e.clientX - start.x,
+    dy = e.clientY - start.y
+  if (Math.hypot(dx, dy) >= 32) {
+    suppressMapClickUntil = performance.now() + 450
+    const step =
+      Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : -1) : dy > 0 ? width : -width
+    play(step)
+  }
+}
+map.onpointercancel = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (touchStart && e.pointerId === touchStart.id) {
+    clearTimeout(holdInspect)
+    touchStart = null
+  }
+}
 map.onclick = (e) => {
+  if (performance.now() < suppressMapClickUntil) {
+    suppressMapClickUntil = 0
+    return
+  }
   const i = cell(e)
   if (i >= 0) walk(i)
 }
-map.onpointermove = (e) => ($('inspect').textContent = describe(cell(e)))
-map.onpointerleave = () => ($('inspect').textContent = hint())
+map.onpointerleave = (e) => {
+  if (e.pointerType === 'mouse') $('inspect').textContent = hint()
+}
 minimap.onclick = (e) => {
   const i = cell(e, minimap)
   if (i >= 0) walk(i)
 }
 minimap.onpointermove = (e) => {
+  if (e.pointerType !== 'mouse') return
   const i = cell(e, minimap)
   if (i === minimapHover) return
   minimapHover = i
   $('inspect').textContent = describe(i)
   if (minimapOpen && !s.town && !s.end) renderMinimap()
 }
-minimap.onpointerleave = () => {
-  if (minimapHover === -1) return
+minimap.onpointerleave = (e) => {
+  if (e.pointerType !== 'mouse' || minimapHover === -1) return
   minimapHover = -1
   $('inspect').textContent = hint()
   if (minimapOpen && !s.town && !s.end) renderMinimap()
 }
+let holdStepDelay,
+  holdStepRepeat,
+  activeStepPointer = null,
+  suppressStepClickUntil = 0
+function stopHoldStep() {
+  clearTimeout(holdStepDelay)
+  clearInterval(holdStepRepeat)
+}
+function stepBlocked() {
+  return (
+    s.town ||
+    s.end ||
+    document.querySelector('dialog[open]') ||
+    s.foes.some((f) => distance(s.pos, f.pos) <= 1)
+  )
+}
+$('directions').addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('[data-step]')
+  if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return
+  e.preventDefault()
+  stopHoldStep()
+  activeStepPointer = e.pointerId
+  suppressStepClickUntil = performance.now() + 450
+  const step = Number(btn.dataset.step)
+  const turn = s.turn,
+    hp = s.hp,
+    depth = s.depth,
+    wasBranch = !!s.branch
+  play(step)
+  if (
+    s.turn === turn ||
+    s.hp < hp ||
+    s.depth !== depth ||
+    wasBranch !== !!s.branch ||
+    stepBlocked()
+  )
+    return
+  holdStepDelay = setTimeout(() => {
+    holdStepRepeat = setInterval(() => {
+      if (stepBlocked()) {
+        stopHoldStep()
+        return
+      }
+      const prevTurn = s.turn,
+        prevHp = s.hp,
+        prevDepth = s.depth,
+        prevBranch = !!s.branch
+      play(step)
+      if (
+        s.turn === prevTurn ||
+        s.hp < prevHp ||
+        s.depth !== prevDepth ||
+        prevBranch !== !!s.branch ||
+        stepBlocked()
+      )
+        stopHoldStep()
+    }, 135)
+  }, 280)
+})
+$('directions').addEventListener('pointerleave', (e) => {
+  if (e.pointerId === activeStepPointer) stopHoldStep()
+})
+for (const ev of ['pointerup', 'pointercancel', 'blur'])
+  window.addEventListener(ev, (e) => {
+    if (ev === 'blur') {
+      activePointers.clear()
+      clearTimeout(holdInspect)
+      touchStart = null
+      stopHoldStep()
+      activeStepPointer = null
+      return
+    }
+    activePointers.delete(e.pointerId)
+    if (e.pointerId === activeStepPointer) {
+      stopHoldStep()
+      activeStepPointer = null
+      if (ev === 'pointerup')
+        suppressStepClickUntil = performance.now() + 450
+    }
+  })
+for (const dlg of document.querySelectorAll('dialog')) {
+  let backdropDown = false
+  const outside = (e) => {
+    const r = dlg.getBoundingClientRect()
+    return (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+  }
+  dlg.addEventListener('pointerdown', (e) => {
+    backdropDown = e.target === dlg && outside(e)
+  })
+  dlg.addEventListener('pointercancel', () => {
+    backdropDown = false
+  })
+  dlg.addEventListener('click', (e) => {
+    const startedOutside = backdropDown
+    backdropDown = false
+    if (
+      !startedOutside ||
+      e.target !== dlg ||
+      (e.clientX === 0 && e.clientY === 0)
+    )
+      return
+    if (outside(e)) dlg.close()
+  })
+}
 document.addEventListener('click', (e) => {
   if (e.target.matches('[data-story]')) return openCoast()
+  if (e.target.id === 'jumpStats') {
+    $('stats').scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'center',
+    })
+    return
+  }
   if (e.target.dataset.tab) {
     tab = e.target.dataset.tab
     hub()
@@ -509,17 +731,26 @@ document.addEventListener('click', (e) => {
     newGame()
     return
   }
-  if (e.target.dataset.step) return play(Number(e.target.dataset.step))
+  if (e.target.dataset.step) {
+    if (e.detail !== 0 && performance.now() < suppressStepClickUntil) {
+      suppressStepClickUntil = 0
+      return
+    }
+    return play(Number(e.target.dataset.step))
+  }
   const b = e.target.closest('[data-action]')
   if (!b) return
-  const focus = b.matches(':focus-visible')
+  const focus = b.matches(':focus-visible'),
+    hostId = b.parentElement?.id
   play(b.dataset.action)
-  if (focus)
-    (
-      document.querySelector(
-        '[data-action="' + b.dataset.action + '"]:enabled',
-      ) || map
+  if (focus) {
+    const sel = '[data-action="' + b.dataset.action + '"]:enabled'
+    ;(
+      (hostId && document.getElementById(hostId)?.querySelector(sel)) ||
+      document.querySelector(sel) ||
+      map
     ).focus({ preventScroll: true })
+  }
 })
 const dialog = document.querySelector('dialog')
 $('help').onclick = () => {

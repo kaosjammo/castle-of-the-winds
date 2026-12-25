@@ -27,3 +27,13 @@ test('offline cache contains every browser import with the exact release query',
       assert.ok(assets.includes(imported), name + ' imports ' + imported)
   }
 })
+
+test('mobile viewport, compact expedition vitals and input sizing stay configured', () => {
+  const html = readFileSync('play/index.html', 'utf8')
+  const css = readFileSync('play/style.css', 'utf8')
+  assert.match(html, /viewport-fit=cover/)
+  assert.match(html, /id="travelVitals"/)
+  assert.match(html, /id="zoom"[^>]*aria-pressed=/)
+  assert.match(css, /textarea,\s*input,\s*select\s*\{[^}]*font:\s*16px\b/)
+  assert.match(css, /\.editor-wrap\s*\{[^}]*overflow-x:\s*auto/)
+})

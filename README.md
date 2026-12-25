@@ -34,7 +34,7 @@ If the browser refuses local storage or fills its quota, download a file before 
 
 Choose a Warden, Seer or Scout. In **Adventure → Character** choose a name, portrait, background and rules before leaving town. Spend two starting attribute points. A Warden with a kite shield is a forgiving starting build.
 
-Move with arrow keys or WASD, or tap an explored tile. On smaller screens, **Zoom** follows the hero. The sidebar minimap charts explored rooms, lets you click to walk, and toggles with **M**. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
+Move with arrow keys or WASD, or on touch screens tap an explored tile, swipe on the map, or press and hold the direction pad. Hold a tile on touch screens to inspect it. On smaller screens, zoomed view follows the hero automatically and can be toggled with **Full** / **Zoom**. The sidebar minimap charts explored rooms, lets you click to walk, and toggles with **M**. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
 
 The main campaign has twelve seeded floors across three regions. Follow the objective above the map. A gold border marks a hunt target. Blue lanterns mark echoes of residents. Rescue an echo to earn their trust. Defeat the Drowned King and reach the torch on the last floor.
 
