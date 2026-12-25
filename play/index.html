@@ -7,7 +7,7 @@
     rel="icon"
     href="icon.svg"
   /><meta name="theme-color" content="#161511" />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=6.1" />
   <main>
     <header>
       <h1>The Last Beacon</h1>
@@ -50,6 +50,38 @@
         <div id="hero"></div>
         <small id="profile"></small>
         <div id="wallet"></div>
+        <div id="minimapBox" hidden>
+          <div class="minimap-head">
+            <h3>Map</h3>
+            <span id="minimapStats"></span>
+            <button
+              id="minimapToggle"
+              type="button"
+              aria-expanded="true"
+              aria-controls="minimapBody"
+              aria-label="Hide minimap"
+              title="Toggle minimap (M)"
+            >
+              Hide
+            </button>
+          </div>
+          <div id="minimapBody">
+            <canvas
+              id="minimap"
+              width="460"
+              height="300"
+              role="img"
+              aria-label="Floor minimap. Click an explored tile to walk there."
+            ></canvas>
+            <div class="minimap-key" aria-hidden="true">
+              <span><i class="mk-hero"></i>You</span>
+              <span><i class="mk-foe"></i>Foe</span>
+              <span><i class="mk-exit"></i>Exit</span>
+              <span><i class="mk-loot"></i>Loot</span>
+              <span><i class="mk-clue"></i>Clue</span>
+            </div>
+          </div>
+        </div>
         <div id="stats"></div>
         <h3>Equipment</h3>
         <small>Select worn gear to remove it.</small>
@@ -96,7 +128,9 @@
       <h3>Movement and combat</h3>
       <p>
         Move with arrows, WASD or a tap. Walk into enemies to attack. Travel
-        slows to one step near enemies. Step onto treasure to collect it.
+        slows to one step near enemies. Step onto treasure to collect it. The
+        sidebar minimap charts explored rooms; click an explored tile to walk
+        there or press M to hide it.
       </p>
       <p>
         Use 1–9 and 0 to cast learned spells. Fire bolt targets the nearest
@@ -173,5 +207,5 @@
     <h2>The Living Coast</h2>
     <div id="lifeBody"></div>
   </dialog>
-  <script type="module" src="ui.js?v=6"></script>
+  <script type="module" src="ui.js?v=6.1"></script>
 </html>

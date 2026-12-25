@@ -43,10 +43,20 @@ import {
   rumours,
 } from './world.mjs?v=5.4'
 import { draw, ready, sprite, impact, motion } from './render.js?v=5.4'
+import {
+  drawMinimap,
+  minimapSnapshot,
+  minimapCellFromPoint,
+  viewportFraction,
+  isDisguisedMimic,
+} from './minimap.mjs?v=6.1'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
-  ctx = map.getContext('2d')
-const key = 'last-beacon-v4'
+  ctx = map.getContext('2d'),
+  minimap = $('minimap'),
+  mctx = minimap.getContext('2d')
+const key = 'last-beacon-v4',
+  minimapKey = 'last-beacon-minimap'
 let s = fresh(),
   timer
 try {
@@ -91,7 +101,62 @@ function icon(name) {
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
-let closeView = matchMedia('(max-width: 620px)').matches
+let closeView = matchMedia('(max-width: 620px)').matches,
+  minimapOpen = true,
+  minimapHover = -1
+try {
+  if (localStorage.getItem(minimapKey) === 'closed') minimapOpen = false
+} catch {}
+function viewportBox() {
+  if (!closeView) return null
+  const view = $('viewport')
+  return viewportFraction(
+    view.scrollLeft,
+    view.scrollTop,
+    view.clientWidth,
+    view.clientHeight,
+    map.clientWidth,
+    map.clientHeight,
+  )
+}
+function renderMinimap() {
+  const hidden = s.town || !!s.end
+  $('minimapBox').hidden = hidden
+  $('minimapToggle').textContent = minimapOpen ? 'Hide' : 'Show'
+  $('minimapToggle').setAttribute(
+    'aria-label',
+    minimapOpen ? 'Hide minimap' : 'Show minimap',
+  )
+  $('minimapToggle').setAttribute('aria-expanded', String(minimapOpen))
+  $('minimapBody').hidden = !minimapOpen
+  if (hidden) return
+  const snap = minimapSnapshot(s)
+  $('minimapStats').textContent = snap.percent + '% explored'
+  const place = s.custom
+    ? 'Custom trial'
+    : s.branch
+      ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][chapter(s)]
+      : floors[s.depth]
+  minimap.setAttribute(
+    'aria-label',
+    `Floor minimap for ${place}, ${snap.percent}% explored. Click an explored tile to walk there.`,
+  )
+  if (minimapOpen)
+    drawMinimap(mctx, s, {
+      hover: minimapHover,
+      viewport: viewportBox(),
+      snapshot: snap,
+    })
+}
+function toggleMinimap() {
+  minimapOpen = !minimapOpen
+  minimapHover = -1
+  try {
+    localStorage.setItem(minimapKey, minimapOpen ? 'open' : 'closed')
+  } catch {}
+  renderMinimap()
+}
+$('minimapToggle').onclick = toggleMinimap
 function centre() {
   const view = $('viewport')
   view.classList.toggle('zoomed', closeView)
@@ -103,7 +168,15 @@ function centre() {
       ((Math.floor(s.pos / width) + 0.5) * map.clientHeight) / height -
       view.clientHeight / 2
   }
+  if (!s.town && !s.end) renderMinimap()
 }
+$('viewport').addEventListener(
+  'scroll',
+  () => {
+    if (closeView && minimapOpen && !s.town && !s.end) renderMinimap()
+  },
+  { passive: true },
+)
 $('zoom').onclick = () => {
   closeView = !closeView
   centre()
@@ -120,8 +193,11 @@ function render() {
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
-  if (s.town || s.end) hub()
-  else {
+  if (s.town || s.end) {
+    minimapHover = -1
+    renderMinimap()
+    hub()
+  } else {
     draw(ctx, s)
     centre()
   }
@@ -291,6 +367,7 @@ function play(a) {
   const depth = s.depth
   act(s, a)
   if (s.depth !== depth || wasBranch !== !!s.branch) {
+    minimapHover = -1
     tab = 'Inn'
     checkpoint()
   }
@@ -347,34 +424,31 @@ function walk(goal) {
   if (!stop && !danger() && s.pos !== goal)
     timer = setTimeout(() => walk(goal), 150)
 }
-function cell(e) {
-  const r = map.getBoundingClientRect()
-  return (
-    Math.floor(((e.clientX - r.left) * width) / r.width) +
-    width * Math.floor(((e.clientY - r.top) * height) / r.height)
-  )
+function cell(e, el = map) {
+  const r = el.getBoundingClientRect()
+  return minimapCellFromPoint(e.clientX - r.left, e.clientY - r.top, r.width, r.height)
 }
-map.onclick = (e) => walk(cell(e))
-map.onpointermove = (e) => {
-  const i = cell(e),
-    f = s.foes.find((f) => f.pos === i)
+function describe(i) {
+  if (i < 0) return hint()
   if (!view(s).has(i)) {
-    $('inspect').textContent = s.seen.includes(i)
-      ? 'Previously explored'
-      : 'Unexplored'
-    return
+    if (!s.seen.includes(i) && !s.charted.includes(i)) return 'Unexplored'
+    const remembered =
+      label(s, s.loot[i]) ||
+      (s.terrain[i] !== 'cache' || s.charted.includes(i)
+        ? s.terrain[i]
+        : null) ||
+      (s.traps.includes(i)
+        ? 'Spike trap'
+        : s.map[i] === '>'
+          ? s.depth === 11 && !s.branch && !s.custom
+            ? 'Beacon torch'
+            : 'Stairs'
+          : null)
+    return remembered ? remembered + ' · Explored' : 'Previously explored'
   }
-  if (
-    f &&
-    monsters[f.type][1] === 20 &&
-    !f.mark &&
-    !s.effects.sight &&
-    distance(s.pos, i) > 1
-  ) {
-    $('inspect').textContent = 'Chest'
-    return
-  }
-  $('inspect').textContent =
+  const f = s.foes.find((f) => f.pos === i)
+  if (f && isDisguisedMimic(s, f)) return 'Chest'
+  return (
     s.end ||
     (f
       ? (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]) +
@@ -389,10 +463,35 @@ map.onpointermove = (e) => {
         (s.traps.includes(i)
           ? 'Spike trap'
           : s.map[i] === '>'
-            ? 'Stairs'
+            ? s.depth === 11 && !s.branch && !s.custom
+              ? 'Beacon torch'
+              : 'Stairs'
             : hint()))
+  )
 }
+map.onclick = (e) => {
+  const i = cell(e)
+  if (i >= 0) walk(i)
+}
+map.onpointermove = (e) => ($('inspect').textContent = describe(cell(e)))
 map.onpointerleave = () => ($('inspect').textContent = hint())
+minimap.onclick = (e) => {
+  const i = cell(e, minimap)
+  if (i >= 0) walk(i)
+}
+minimap.onpointermove = (e) => {
+  const i = cell(e, minimap)
+  if (i === minimapHover) return
+  minimapHover = i
+  $('inspect').textContent = describe(i)
+  if (minimapOpen && !s.town && !s.end) renderMinimap()
+}
+minimap.onpointerleave = () => {
+  if (minimapHover === -1) return
+  minimapHover = -1
+  $('inspect').textContent = hint()
+  if (minimapOpen && !s.town && !s.end) renderMinimap()
+}
 document.addEventListener('click', (e) => {
   if (e.target.matches('[data-story]')) return openCoast()
   if (e.target.dataset.tab) {
@@ -452,11 +551,18 @@ document.addEventListener('keydown', (e) => {
     dialog.open ||
     e.altKey ||
     e.ctrlKey ||
-    e.metaKey
+    e.metaKey ||
+    e.target.closest?.('input, textarea, select')
   )
     return
+  const lower = e.key.toLowerCase()
+  if (lower === 'm') {
+    e.preventDefault()
+    if (!e.repeat) toggleMinimap()
+    return
+  }
   const a =
-    keys[e.key.toLowerCase()] ??
+    keys[lower] ??
     (/^[0-9]$/.test(e.key) ? s.hotbar[(Number(e.key) + 9) % 10] : undefined)
   if (a !== undefined) {
     e.preventDefault()
