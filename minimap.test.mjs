@@ -115,20 +115,31 @@ test('minimap disguises distant mimics as loot and reveals them up close or with
 
 test('minimap exposes special markers: exit, ember, echo, marked foe, tracked clue, and final beacon', () => {
   const s = fresh(42)
+  // Floor 0 has an Ember objective
+  enter(s, 0)
+  s.seen = Array.from({ length: width * height }, (_, i) => i)
+  const ember = Number(Object.keys(s.loot).find((k) => s.loot[k] === 'Ember'))
+  assert.ok(Number.isInteger(ember))
+  assert.equal(minimapSnapshot(s).cells[ember].loot, 'ember')
+
+  // Floor 1 has an Echo (Survivor) and a marked hunt target
   enter(s, 1)
-  // Reveal whole floor to inspect all marker types cleanly
   s.seen = Array.from({ length: width * height }, (_, i) => i)
   const exit = s.map.indexOf('>')
   const survivor = Number(
     Object.keys(s.loot).find((k) => s.loot[k] === 'Survivor'),
   )
+  const hunted = s.foes.find((f) => f.mark)
   assert.ok(exit >= 0)
   assert.ok(Number.isInteger(survivor))
-
+  assert.ok(hunted)
+  // Bring hero within sight of the hunted foe to verify visible marked foe rendering
+  s.pos = hunted.pos
   const snap = minimapSnapshot(s)
   assert.equal(snap.percent, 100)
   assert.equal(snap.cells[exit].exit, true)
   assert.equal(snap.cells[survivor].loot, 'survivor')
+  assert.deepEqual(snap.cells[hunted.pos].foe, { mark: true, ice: false })
   assert.equal(snap.exitUnlocked, false)
 
   // Track a resident favour whose quest depth matches floor 1
@@ -143,12 +154,14 @@ test('minimap exposes special markers: exit, ember, echo, marked foe, tracked cl
   const clueSnap = minimapSnapshot(s)
   assert.ok(clueSnap.clue >= 0)
 
-  // Final floor beacon flag and unlocked exit
+  // Final floor beacon flag and unlocked exit (false in branch/custom modes)
   enter(s, 11)
   s.remaining = 0
   const finalSnap = minimapSnapshot(s)
   assert.equal(finalSnap.finalBeacon, true)
   assert.equal(finalSnap.exitUnlocked, true)
+  assert.equal(minimapSnapshot({ ...s, branch: {} }).finalBeacon, false)
+  assert.equal(minimapSnapshot({ ...s, custom: s.map }).finalBeacon, false)
 })
 
 test('minimap hit-testing and zoomed viewport fractions handle boundaries cleanly', () => {

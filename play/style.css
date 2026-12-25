@@ -968,3 +968,9 @@ textarea {
     max-width: 425px;
   }
 }
+@media (max-width: 620px), (pointer: coarse) {
+  #minimapToggle {
+    min-height: 34px;
+    padding: 6px 10px;
+  }
+}

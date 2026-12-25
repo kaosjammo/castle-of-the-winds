@@ -123,6 +123,10 @@ function renderMinimap() {
   const hidden = s.town || !!s.end
   $('minimapBox').hidden = hidden
   $('minimapToggle').textContent = minimapOpen ? 'Hide' : 'Show'
+  $('minimapToggle').setAttribute(
+    'aria-label',
+    minimapOpen ? 'Hide minimap' : 'Show minimap',
+  )
   $('minimapToggle').setAttribute('aria-expanded', String(minimapOpen))
   $('minimapBody').hidden = !minimapOpen
   if (hidden) return
@@ -465,11 +469,13 @@ minimap.onclick = (e) => {
 }
 minimap.onpointermove = (e) => {
   const i = cell(e, minimap)
+  if (i === minimapHover) return
   minimapHover = i
   $('inspect').textContent = describe(i)
   if (minimapOpen && !s.town && !s.end) renderMinimap()
 }
 minimap.onpointerleave = () => {
+  if (minimapHover === -1) return
   minimapHover = -1
   $('inspect').textContent = hint()
   if (minimapOpen && !s.town && !s.end) renderMinimap()
@@ -539,7 +545,7 @@ document.addEventListener('keydown', (e) => {
   const lower = e.key.toLowerCase()
   if (lower === 'm') {
     e.preventDefault()
-    toggleMinimap()
+    if (!e.repeat) toggleMinimap()
     return
   }
   const a =
