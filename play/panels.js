@@ -1,7 +1,7 @@
-import { towns, floors, chapter, width, height, dirs } from './world.mjs'
-import { item, label, spells, monsters, fresh } from './game.mjs'
-import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs'
-import { mass, capacity } from './adventure.mjs'
+import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.3'
+import { item, label, spells, monsters, fresh } from './game.mjs?v=5.3'
+import { magic, perks, talents, backgrounds, schoolNames } from './codex.mjs?v=5.3'
+import { mass, capacity } from './adventure.mjs?v=5.3'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',

@@ -1,8 +1,8 @@
-import { view, distance } from './adventure.mjs'
+import { view, distance } from './adventure.mjs?v=5.3'
 export const sheet = new Image()
 sheet.src = 'beasts.png'
-import { width, chapter } from './world.mjs'
-import { monsters, item } from './game.mjs'
+import { width, chapter } from './world.mjs?v=5.3'
+import { monsters, item } from './game.mjs?v=5.3'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),
@@ -36,7 +36,7 @@ function glow(ctx, i, r, colour) {
   ctx.fillStyle = g
   ctx.fillRect(a - r, b - r, r * 2, r * 2)
 }
-export function draw(ctx, s) {
+export function draw(ctx, s, dx = 0, dy = 0) {
   cancelAnimationFrame(animation)
   const map = s.map,
     lights = []
@@ -234,6 +234,7 @@ export function draw(ctx, s) {
   ctx.strokeStyle = s.ward ? '#a7deff' : '#f6d17b'
   ctx.lineWidth = 2
   ctx.strokeRect(x(s.pos) + 1, y(s.pos) + 1, 78, 78)
+  ctx.translate(dx, dy)
   piece(s.pos, 0, 1.06)
   ctx.restore()
 }
@@ -271,6 +272,61 @@ export function impact(ctx, s, spell, points) {
       ctx.beginPath()
       ctx.arc(x(p) + 40, y(p) + 40, 8 + t * 52, 0, 2 * Math.PI)
       ctx.stroke()
+    }
+    ctx.restore()
+    animation = requestAnimationFrame(frame)
+  }
+  animation = requestAnimationFrame(frame)
+}
+
+// Interpolate only the displayed step. A new action immediately owns the canvas.
+export function motion(ctx, s, from, damage, hits) {
+  const start = performance.now(),
+    turn = s.turn
+  const walk = from !== s.pos && distance(from, s.pos) === 1
+  if (!walk && !hits.length && !damage) return
+  const duration = hits.length || damage ? 410 : 120
+  function frame(now) {
+    if (turn !== s.turn) return
+    const t = Math.min(1, (now - start) / duration)
+    if (t === 1) {
+      draw(ctx, s)
+      return
+    }
+    const step = walk ? (1 - Math.min(1, (now - start) / 120)) ** 2 : 0
+    draw(ctx, s, (x(from) - x(s.pos)) * step, (y(from) - y(s.pos)) * step)
+    ctx.save()
+    ctx.globalAlpha = Math.min(1, 2 - 2 * t)
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 36px Georgia'
+    ctx.lineWidth = 5
+    ctx.strokeStyle = '#180e0a'
+    for (const [pos, amount] of damage > 0
+      ? [...hits, [s.pos, damage]]
+      : hits) {
+      const u = x(pos) + 40,
+        v = y(pos) + 39
+      const tone = pos === s.pos ? '#ff7766' : '#ffda89'
+      ctx.fillStyle = tone
+      ctx.strokeText('−' + amount, u, v - 46 * t)
+      ctx.fillText('−' + amount, u, v - 46 * t)
+      ctx.save()
+      ctx.strokeStyle = tone
+      ctx.globalCompositeOperation = 'screen'
+      ctx.beginPath()
+      ctx.arc(u, v, 38 + 14 * t, -2 + t * 3, -0.6 + t * 3)
+      ctx.stroke()
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4,
+          r = t * (66 + i * 5)
+        ctx.fillRect(
+          u + r * Math.cos(a),
+          v + r * Math.sin(a) + 80 * t * t,
+          4,
+          4,
+        )
+      }
+      ctx.restore()
     }
     ctx.restore()
     animation = requestAnimationFrame(frame)

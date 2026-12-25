@@ -1,3 +1,4 @@
+import { bond, coast, tick, people } from './story.mjs?v=5.3'
 import {
   init,
   remember,
@@ -11,8 +12,8 @@ import {
   upkeep,
   extra,
   distance,
-} from './adventure.mjs'
-import { magic, beasts, tomes } from './codex.mjs'
+} from './adventure.mjs?v=5.3'
+import { magic, beasts, tomes } from './codex.mjs?v=5.3'
 import {
   generate,
   width,
@@ -22,7 +23,7 @@ import {
   objective,
   floors,
   towns,
-} from './world.mjs'
+} from './world.mjs?v=5.3'
 export const monsters = {
   ...beasts,
   r: ['Grave rat', 1, 7, 3, 'Bites at close range'],
@@ -367,7 +368,13 @@ function collect(s) {
     s.rescues.push(chapter(s))
     s.points++
     s.flasks++
-    return note(s, 'Survivor rescued! +1 attribute point and a healing flask.')
+    const id = [0, 24, 8][chapter(s)]
+    bond(s, id).trust += 3
+    return note(
+      s,
+      people[id].name +
+        '’s echo is free. +3 trust, +1 attribute point and a healing flask.',
+    )
   }
   if (name === 'Ember') {
     s.embers++
@@ -384,6 +391,19 @@ function enemies(s, v) {
     note(s, 'Venom costs 1 health.')
   }
   upkeep(s, v, strike)
+  if (s.coast?.ally >= 0) {
+    const victim = s.foes.find((f) => distance(s.pos, f.pos) <= 2)
+    if (victim) {
+      note(s, people[s.coast.ally].name + ' covers you.')
+      strike(
+        s,
+        victim,
+        2 +
+          Number(s.coast.bonds[s.coast.ally].quest === 3) +
+          Math.min(4, Math.floor(s.coast.bonds[s.coast.ally].trust / 4)),
+      )
+    }
+  }
   for (const f of [...s.foes]) {
     if (!s.foes.includes(f)) continue
     const species = monsters[f.type][5],
@@ -510,7 +530,12 @@ function enemies(s, v) {
 export function act(s, a) {
   init(s)
   const turn = s.turn
+  const life = coast(s)
+  const depth = s.depth
   perform(s, a)
+  life.furthest = Math.max(life.furthest, s.depth)
+  if (depth !== s.depth) tick(s)
+  if (s.turn !== turn && s.turn % 25 === 0) tick(s)
   if (s.turn !== turn || a === 'Depart' || a === 'Breach') see(s)
   if (s.charted.length > 100) s.charted = [...new Set(s.charted)]
 }
@@ -741,7 +766,7 @@ function perform(s, a) {
           if (s.depth === 11 || s.custom) {
             s.end = s.custom
               ? 'Trial complete.'
-              : 'The beacon burns. The fleet is safe!'
+              : 'The fleet is safe for now. The lens awaits your decision.'
             return
           }
           const first = !s.visited[s.depth + 1]
@@ -858,6 +883,7 @@ function trade(s, a) {
     s.mp = stats(s).MP
     s.poison = 0
     s.injury = 0
+    tick(s, 4 - coast(s).slot)
     s.rested = true
     return note(s, 'Rested at the inn. Health and mana restored.')
   }

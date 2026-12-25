@@ -1,0 +1,29 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+
+test('offline cache contains every browser import with the exact release query', () => {
+  const read = (name) => readFileSync('play/' + name, 'utf8')
+  const sw = read('sw.js')
+  const assets = Array.from(
+    sw
+      .split('const assets = [')[1]
+      .split(']')[0]
+      .matchAll(/'([^']+)'/g),
+    (m) => m[1],
+  )
+  for (const path of assets) {
+    const name = path.split('?')[0]
+    assert.ok(existsSync('play/' + name), path)
+    if (
+      !name.endsWith('.js') &&
+      !name.endsWith('.mjs') &&
+      !name.endsWith('.html')
+    )
+      continue
+    for (const [, imported] of read(name).matchAll(
+      /(?:from '\.\/|src="|href=")([\w.-]+\.(?:m?js|css)(?:\?v=[.\d]+)?)/g,
+    ))
+      assert.ok(assets.includes(imported), name + ' imports ' + imported)
+  }
+})

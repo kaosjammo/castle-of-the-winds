@@ -1,8 +1,18 @@
-import { panels } from './panels.js'
-import { init, view, see, mass, capacity, distance } from './adventure.mjs'
-import { magic } from './codex.mjs'
-import { bundle } from './saves.mjs'
-import { saves } from './save-panel.js'
+import { score } from './score.js?v=5.3'
+import { living } from './coast.js?v=5.3'
+import { coast, unlocked, endings } from './story.mjs?v=5.3'
+import { panels } from './panels.js?v=5.3'
+import {
+  init,
+  view,
+  see,
+  mass,
+  capacity,
+  distance,
+} from './adventure.mjs?v=5.3'
+import { magic } from './codex.mjs?v=5.3'
+import { bundle } from './saves.mjs?v=5.3'
+import { saves } from './save-panel.js?v=5.3'
 import {
   fresh,
   enter,
@@ -20,7 +30,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs'
+} from './game.mjs?v=5.3'
 import {
   width,
   height,
@@ -31,8 +41,8 @@ import {
   objective,
   missing,
   rumours,
-} from './world.mjs'
-import { draw, ready, sprite, impact } from './render.js'
+} from './world.mjs?v=5.3'
+import { draw, ready, sprite, impact, motion } from './render.js?v=5.3'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d')
@@ -100,6 +110,9 @@ $('zoom').onclick = () => {
 window.addEventListener('resize', centre)
 function render() {
   init(s)
+  coast(s)
+  music.update()
+  $('coast').textContent = unlocked(s) ? 'Story ◆' : 'Living Coast'
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
@@ -259,6 +272,9 @@ function play(a) {
       : [s.pos]
   const wasBranch = !!s.branch
   const wasTown = s.town
+  const from = s.pos,
+    hp = s.hp,
+    targetsBefore = s.foes.map((f) => [f, f.hp, f.pos])
   const depth = s.depth
   act(s, a)
   if (s.depth !== depth || wasBranch !== !!s.branch) {
@@ -269,16 +285,34 @@ function play(a) {
   render()
   if (wasTown !== s.town || s.end) window.scrollTo(0, 0)
   if (
+    unlocked(s) &&
+    (a === 'Depart' || s.depth > depth || s.end) &&
+    !document.querySelector('dialog[open]')
+  )
+    openCoast()
+  if (
     s.turn !== turn &&
     spells.some(([name]) => a === name) &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     impact(ctx, s, a, points)
+  } else if (
+    s.turn !== turn &&
+    !s.town &&
+    !s.end &&
+    s.depth === depth &&
+    wasBranch === !!s.branch &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    const hits = targetsBefore
+      .filter(([f, old]) => f.hp < old)
+      .map(([f, old, pos]) => [pos, old - Math.max(0, f.hp)])
+    motion(ctx, s, from, hp - s.hp, hits)
   }
 }
 function walk(goal) {
   clearTimeout(timer)
-  if (s.end) return
+  if (s.end || document.querySelector('dialog[open]')) return
   if (!s.seen.includes(goal) && !s.charted.includes(goal)) return
   const next = path(
     s,
@@ -466,6 +500,14 @@ $('journal').onclick = () => {
   $('book').showModal()
 }
 
+const music = score(() => s)
+const openCoast = living(
+  () => s,
+  render,
+  () => clearTimeout(timer),
+  current,
+  music,
+)
 function current() {
   let cp = null
   try {
@@ -489,13 +531,6 @@ saves(
   },
   () => clearTimeout(timer),
 )
-const ambience = new Audio('vault.mp3')
-ambience.loop = true
-$('sound').onclick = async () => {
-  if (ambience.paused) await ambience.play()
-  else ambience.pause()
-  $('sound').textContent = ambience.paused ? 'Sound off' : 'Sound on'
-}
 let tab = 'Inn'
 function checkpoint() {
   try {
@@ -569,6 +604,7 @@ function hub() {
     (s.rep[region] >= 5 ? ' · Rebuilt' : '') +
     '</h2></div>'
   if (s.end) {
+    const life = coast(s)
     let retry = false
     try {
       retry =
@@ -577,10 +613,15 @@ function hub() {
     $('hub').innerHTML =
       art +
       '<article><h2>' +
-      objective(s) +
+      (s.hp && !s.custom
+        ? (endings[life.ending]?.[1] ?? 'The lens awaits')
+        : objective(s)) +
       '</h2><p>' +
       (s.hp
-        ? 'At dawn the last ship clears the reef. The families on the quay light a thousand candles, and for the first time in years the drowned are still.'
+        ? s.custom
+          ? 'Trial complete.'
+          : (endings[life.ending]?.[2] ??
+            'Open Story to decide the fate of both shores.')
         : 'The tide takes another warden.') +
       '</p><p>Level ' +
       s.level +
@@ -708,9 +749,11 @@ function hub() {
     (s.cycle ? 'New Game +' + s.cycle + ' · ' : '') +
     (s.custom
       ? 'Custom trial. Collect the ember and reach the stairs.'
-      : s.depth % 4 === 0
-        ? lore[region]
-        : rumours[s.depth]) +
+      : unlocked(s)
+        ? 'A ship has returned carrying the dead. Open Story to continue the investigation.'
+        : s.depth % 4 === 0
+          ? lore[region]
+          : rumours[s.depth]) +
     '</p>' +
     choose +
     '<div class="flex"><b>' +

@@ -1,0 +1,224 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fresh } from './play/game.mjs'
+import { bundle, backup, decode, code, validate } from './play/saves.mjs'
+import {
+  coast,
+  choose,
+  allowed,
+  scenes,
+  endings,
+  unlocked,
+  calendar,
+  tick,
+  bond,
+  social,
+  ringBell,
+  routes,
+  epilogue,
+  location,
+} from './play/story.mjs'
+function finale(s, flags = []) {
+  const c = coast(s)
+  for (const [i, scene] of scenes.slice(0, -1).entries()) {
+    c.furthest = i
+    assert.ok(unlocked(s))
+    choose(
+      s,
+      Math.max(
+        0,
+        scene.slice(4).findIndex((x) => flags.includes(x[1])),
+      ),
+    )
+    assert.ok(!unlocked(s))
+  }
+  s.end = 'The lens awaits.'
+  assert.ok(unlocked(s))
+}
+test('every ending is reachable without dating, with its prerequisites', async () => {
+  for (const [i, e] of endings.entries()) {
+    const s = fresh(17)
+    finale(s, [e[3]])
+    assert.ok(allowed(s, i), e[1])
+    choose(s, i)
+    assert.equal(coast(s).ending, i)
+    assert.ok(!unlocked(s))
+    assert.deepEqual((await decode(await code(bundle(s)))).state, s)
+  }
+  const s = fresh(13)
+  finale(s, ['authority', 'exchange'])
+  choose(s, 8)
+  assert.equal(coast(s).ending, -1)
+})
+test('friendship, ally and personal story stay platonic', () => {
+  const s = fresh(12)
+  for (let day = 0; day < 14; day++) {
+    const line = social(s, 4, 'talk')
+    assert.ok(!routes[4].slice(6).includes(line))
+    assert.equal(social(s, 4, 'talk'), '')
+    tick(s, 3)
+  }
+  social(s, 4, 'friends')
+  social(s, 4, 'ally')
+  assert.equal(coast(s).ally, 4)
+  assert.ok(social(s, 4, 'listen'))
+  assert.equal(social(s, 4, 'advise'), '')
+  assert.equal(social(s, 4, 'flirt'), '')
+  assert.equal(coast(s).partner, -1)
+})
+test('secret, wedding, family and epilogue survive backups and codes', async () => {
+  const s = fresh(17),
+    c = coast(s)
+  tick(s, 3)
+  ringBell(s)
+  assert.ok(!c.secret)
+  finale(s)
+  tick(s, 1)
+  ringBell(s)
+  assert.ok(!c.secret)
+  tick(s, 3)
+  ringBell(s)
+  assert.ok(c.secret)
+  s.house = 1
+  for (let i = 0; i < 10; i++) {
+    social(s, 12, 'talk')
+    social(s, 12, 'flirt')
+    tick(s, 3)
+  }
+  for (const a of [
+    'listen',
+    'date',
+    'outing',
+    'kiss',
+    'move',
+    'propose',
+    'wed',
+    'adopt',
+  ])
+    assert.ok(social(s, 12, a), a)
+  assert.equal(bond(s, 12).status, 'Married')
+  choose(s, 8)
+  assert.match(epilogue(s), /pulse/)
+  for (const wire of [await backup(bundle(s)), await code(bundle(s))]) {
+    const loaded = (await decode(wire)).state
+    assert.deepEqual(loaded, s)
+    social(loaded, 12, 'split')
+    assert.equal(loaded.coast.partner, -1)
+    assert.ok(loaded.coast.child)
+  }
+})
+test('seasons, festivals and household production advance together', () => {
+  const s = fresh(5),
+    c = coast(s)
+  c.stock.push('Goat')
+  tick(s, 24)
+  assert.equal(location(s, 1), 4)
+  assert.equal(calendar(s).festival, 'First Tide')
+  tick(s, 106 * 4)
+  assert.equal(calendar(s).year, 2)
+  assert.equal(c.produce, 112)
+})
+test('old saves load and invalid social data is rejected', () => {
+  const s = fresh(17)
+  delete s.coast
+  validate(s)
+  const c = coast(s)
+  c.ally = 44
+  assert.throws(() => validate(s))
+  c.ally = -1
+  bond(s, 1).friend = 15
+  assert.throws(() => validate(s))
+})
+test('every resident has three completable favours and a valid conversation', () => {
+  const s = fresh(30)
+  coast(s).secret = true
+  s.fish = s.ore = s.herbs = 150
+  for (let i = 0; i < 46; i++) {
+    bond(s, i).friend = 9
+    assert.ok(social(s, i, 'talk'))
+    for (let j = 0; j < 3; j++) assert.ok(social(s, i, 'help'))
+    assert.equal(social(s, i, 'help'), '')
+  }
+  validate(s)
+})
+test('every adult route allows commitment, conflict, reconciliation and separation', () => {
+  for (let i = 0; i < routes.length; i++) {
+    const s = fresh(57),
+      c = coast(s)
+    c.secret = true
+    s.house = 1
+    bond(s, i).friend = 12
+    const other = (i + 1) % 12
+    bond(s, other).friend = 4
+    social(s, i, 'flirt')
+    tick(s, 4)
+    social(s, i, 'flirt')
+    for (const a of ['date', 'outing', 'move']) assert.ok(social(s, i, a))
+    assert.ok(social(s, other, 'flirt'))
+    assert.equal(social(s, i, 'propose'), '')
+    for (const a of ['sorry', 'propose', 'wed', 'split'])
+      assert.ok(social(s, i, a))
+    assert.equal(c.partner, -1)
+    validate(s)
+  }
+})
+import { answer, letters, farewell } from './play/memories.mjs'
+test('ledger responses are gated, permanent and portable across the finale', async () => {
+  const s = fresh(28),
+    c = coast(s)
+  answer(c, 0, 1)
+  assert.equal(c.ink, undefined)
+  finale(s)
+  assert.equal(letters.length, scenes.length - 1)
+  for (const i of letters.keys()) {
+    answer(c, i, i % 2)
+    answer(c, i, 1 - (i % 2))
+    assert.equal(c.ink[i], i % 2)
+  }
+  choose(s, 8)
+  const loaded = (await decode(await code(bundle(s)))).state
+  assert.match(farewell(loaded.coast), /pear seeds/)
+  assert.match(farewell(loaded.coast), /Loved here/)
+  assert.deepEqual(loaded, s)
+})
+import { cook, family, outing, keepsake } from './play/story.mjs'
+import { stats } from './play/game.mjs'
+test('household activities spend ingredients, respect daily limits and survive export', async () => {
+  const s = fresh(90),
+    c = coast(s)
+  const max = stats(s)
+  assert.equal(cook(s, 2, max), false)
+  s.hp -= 4
+  s.mp -= 3
+  s.fish = 1
+  s.herbs = 5
+  c.produce = 5
+  assert.ok(cook(s, 2, max))
+  assert.equal(s.hp, max.HP)
+  assert.equal(s.mp, max.MP)
+  assert.equal(s.fish, 0)
+  assert.equal(c.produce, 3)
+  c.child = true
+  assert.ok(family(s))
+  assert.equal(family(s), '')
+  c.partner = 2
+  const b = bond(s, 2)
+  b.status = 'Dating'
+  b.quest = 3
+  assert.ok(keepsake(s, 2))
+  assert.equal(outing(s, 1), '')
+  assert.ok(outing(s, 2))
+  assert.equal(outing(s, 2), '')
+  assert.deepEqual((await decode(await backup(bundle(s)))).state, s)
+})
+test('a later separation cannot rewrite the ending already witnessed', () => {
+  const s = fresh(99),
+    c = coast(s)
+  c.partner = 12
+  c.secret = true
+  bond(s, 12).status = 'Married'
+  finale(s)
+  choose(s, 8)
+  social(s, 12, 'split')
+  assert.match(c.afterword, /pulse/)
+})

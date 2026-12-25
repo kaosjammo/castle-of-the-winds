@@ -1,5 +1,6 @@
-import { backup, decode, code } from './saves.mjs'
-import { saveLocation } from './saves.mjs'
+import { people, calendar, seasons } from './story.mjs?v=5.3'
+import { backup, decode, code } from './saves.mjs?v=5.3'
+import { saveLocation } from './saves.mjs?v=5.3'
 export function saves(current, replace, pause) {
   const $ = (id) => document.getElementById(id),
     dlg = $('saves'),
@@ -9,9 +10,16 @@ export function saves(current, replace, pause) {
   const read = () => JSON.parse(localStorage.getItem(slotKey) || '[]')
   const write = (list) => localStorage.setItem(slotKey, JSON.stringify(list))
   const summary = (s) =>
-    [s.name || s.role, 'Lv ' + s.level, saveLocation(s), 'Turn ' + s.turn].join(
-      ' · ',
-    )
+    [
+      s.name || s.role,
+      'Lv ' + s.level,
+      saveLocation(s),
+      'Turn ' + s.turn,
+      s.coast ? seasons[calendar(s).season] + ' ' + calendar(s).day : '',
+      people[s.coast?.partner]?.name,
+    ]
+      .filter(Boolean)
+      .join(' · ')
   function add(name, data) {
     const list = read()
     list.unshift({ name, when: new Date().toISOString(), data })

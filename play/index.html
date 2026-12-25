@@ -7,13 +7,13 @@
     rel="icon"
     href="icon.svg"
   /><meta name="theme-color" content="#161511" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=5.3" />
   <main>
     <header>
       <h1>The Last Beacon</h1>
-      <button id="manage">Saves</button><button id="tools">Adventure</button
-      ><button id="journal">Journal</button><button id="help">Help</button
-      ><button id="reset">New game</button>
+      <button id="coast">Living Coast</button><button id="manage">Saves</button
+      ><button id="tools">Adventure</button><button id="journal">Journal</button
+      ><button id="help">Help</button><button id="reset">New game</button>
     </header>
     <div class="layout">
       <section>
@@ -69,6 +69,11 @@
         Open Adventure to name your hero before leaving town. Use the Atlas to
         return to explored floors and the Magic tab to prepare spells. Saves
         holds named snapshots, downloads and portable restore codes.
+      </p>
+      <p>
+        Open Story to make a decision or catch up later. In town, Living Coast
+        lets you meet residents, grow food and follow the calendar. Friendship
+        and romance are optional. Look in Saves to revisit a decision.
       </p>
       <p>
         Cross twelve floors from Greyhaven to the Drowned Keep. Follow the
@@ -150,5 +155,11 @@
     <nav id="sections"></nav>
     <div id="detail"></div>
   </dialog>
-  <script type="module" src="ui.js"></script>
+  <dialog id="life">
+    <form method="dialog"><button class="close">Close</button></form>
+    <button id="listenScore" class="close">Play music</button>
+    <h2>The Living Coast</h2>
+    <div id="lifeBody"></div>
+  </dialog>
+  <script type="module" src="ui.js?v=5.3"></script>
 </html>

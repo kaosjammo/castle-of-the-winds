@@ -669,3 +669,214 @@ textarea {
 #profile {
   color: var(--gold);
 }
+#life {
+  width: min(760px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 20px;
+}
+#life nav {
+  gap: 3px;
+  margin: 14px 0;
+}
+#life button {
+  margin: 2px;
+  font-size: 15px;
+}
+#life p {
+  white-space: pre-line;
+  line-height: 1.55;
+  font-size: 18px;
+}
+#life .scene,
+#life .streets {
+  background: url(towns.png) center / 100% 300%;
+  aspect-ratio: 3;
+  display: flex;
+  align-items: end;
+  margin-bottom: 12px;
+}
+#life .person {
+  display: block;
+  width: clamp(96px, 19vw, 180px);
+  aspect-ratio: 1;
+  background: url(people.png) no-repeat;
+  background-size: 400% 400%;
+  border: 2px solid var(--edge);
+  flex-shrink: 0;
+}
+.speaker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+.hearts {
+  color: #ed947d;
+  overflow-wrap: anywhere;
+}
+#life .streets,
+.garden {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+}
+#life .streets button {
+  background: #0e1014cf;
+  color: #ffdfab;
+}
+#life .notice,
+#coast {
+  color: var(--gold);
+}
+@media (max-width: 620px) {
+  #life {
+    padding: 10px;
+  }
+  #life button {
+    padding: 7px;
+    font-size: 14px;
+  }
+  #life .streets {
+    aspect-ratio: 1.6;
+  }
+  #life p {
+    font-size: 16px;
+  }
+}
+#life .scene {
+  position: relative;
+  background-image: url(acts.png);
+  background-size: 200% auto;
+  background-position: 0 16%;
+  aspect-ratio: 2.24;
+  overflow: hidden;
+  box-shadow: inset 0 -34px 40px #04060999;
+  border: 1px solid var(--edge);
+}
+#life .act1 {
+  background-position: 100% 19%;
+}
+#life .act2 {
+  background-position: 0 79%;
+}
+#life .act3 {
+  background-position: 100% 78%;
+}
+#life .act4 {
+  background: url(dawn.png) center / cover;
+}
+#life .scene canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#life .scene .person {
+  position: relative;
+  margin: 2%;
+  width: 20%;
+  border-radius: 50%;
+  box-shadow: 0 4px 25px #000;
+  border: 2px solid #bd9957;
+}
+#life .speaker > div {
+  min-width: 0;
+}
+#life .speaker .person {
+  border: 1px solid #b69562;
+  box-shadow: 0 6px 16px #0009;
+}
+#life .speaker small {
+  display: block;
+}
+#life .speaker h2 {
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #life .scene {
+    animation: reveal 0.65s ease-out both;
+  }
+  #life .speaker .person {
+    animation: reveal 0.35s ease-out both;
+  }
+  #lifeBody > p {
+    animation: reveal 0.28s ease-out both;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.15;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+#life .ledger {
+  background: linear-gradient(
+    105deg,
+    #947848,
+    #e2cda1 3%,
+    #d6b987 90%,
+    #bd9c62
+  );
+  color: #262018;
+  padding: clamp(14px, 4vw, 36px);
+  margin: 1em 0;
+  border: 1px solid #fdde98;
+  box-shadow: 0 5px 24px #0009;
+}
+#life .ledger :is(h2, h3, small, p) {
+  color: #39281b;
+  text-shadow: none;
+}
+#life .ledger p {
+  font:
+    italic 1.19rem/1.55 Georgia,
+    serif;
+}
+.postcard {
+  background: url(household.png) 0 20% / 200% auto;
+  aspect-ratio: 3.1;
+  border: 1px solid var(--edge);
+  margin: 9px 0 14px;
+}
+.view1 {
+  background-position: 100% 20%;
+}
+.view2 {
+  background-position: 0 75%;
+}
+.view3 {
+  background-position: 100% 76%;
+}
+#life .close {
+  margin-top: 0;
+}
+@media (max-width: 540px) {
+  #life h2 {
+    font-size: 19px;
+  }
+  #life nav {
+    clear: both;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #life nav button {
+    flex: auto;
+  }
+  #life .speaker {
+    align-items: flex-start;
+  }
+  #life .hearts {
+    font-size: 14px;
+  }
+  #life .postcard {
+    aspect-ratio: 2.1;
+  }
+  #life #listenScore {
+    float: none;
+  }
+}

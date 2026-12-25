@@ -1,5 +1,5 @@
-import { width, height, dirs, random, chapter, generate } from './world.mjs'
-import { magic, talents, backgrounds, beasts } from './codex.mjs'
+import { width, height, dirs, random, chapter, generate } from './world.mjs?v=5.3'
+import { magic, talents, backgrounds, beasts } from './codex.mjs?v=5.3'
 
 export function init(s) {
   const defaults = {

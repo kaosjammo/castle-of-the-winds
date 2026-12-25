@@ -17,29 +17,36 @@ export const floors = [
 ]
 export const towns = ['Greyhaven', 'High Tor', 'Stormgate']
 export const lore = [
-  'Three nights ago the lighthouse went dark. This morning a ship sailed into harbour with no crew and a lit lantern at every mast. Bring the first beacon flame up from the flooded court.',
+  'Three nights ago the lighthouse went dark. This morning a ship brought the dead home. The lanterns on its masts are still burning. Bring the first beacon flame up from the flooded court.',
   'The harbour lights have come back, but they point inland. The monks of High Tor have seen the same false stars burning under the ice. Break the winter seal before the fleet follows them.',
   'Two flames burn in the tower. Out beyond the breakwater, the drowned fleet is turning towards the living. Cross the Iron Spine and take the last flame from its king.',
 ]
-export const missing = ['Net maker Edda', 'Brother Tor', 'Pilot Runa']
+export const missing = ['Edda’s echo', 'Tor’s echo', 'Runa’s echo']
 export const rumours = [
-  'Edda went looking for the missing crew in Ribcage Narrows. Look for a blue lantern.',
+  'Edda is home, yet her voice calls from Ribcage Narrows. Follow the blue lantern to recover her echo.',
   'The court floods at high tide. The beast wearing a gold mark holds the key.',
   'The old cloister opens only when both amber seals are touched.',
   'The Salt Widow waits in her web. Bring a cure for venom.',
   'The mountain path is lined with iron spikes. A scout can disarm them.',
-  'Brother Tor vanished on the Hanging Road. Find his blue lantern before descending.',
+  'Brother Tor lost part of himself on the Hanging Road. Find the echo beside a blue lantern.',
   'The cold preserves the dead. It has also preserved both seals.',
   'The Hollow Abbot drains mana from a distance. Keep stone between you.',
   'The king has barred the gate to his keep. Follow the glow of the ember.',
-  'Pilot Runa carried a blue lantern onto the Iron Spine. Bring her home.',
+  'Runa’s echo still holds the wheel on the Iron Spine. Follow her blue lantern.',
   'The two seals were once the eyes of a bronze statue of the king.',
   'The Drowned King strikes hardest every third blow. Light the torch after he falls.',
 ]
 export const bosses = ['The Salt Widow', 'The Hollow Abbot', 'The Drowned King']
 export const chapter = (s) => Math.floor(s.depth / 4)
 export function objective(s) {
-  if (s.end) return s.hp ? 'The fleet is safe' : 'Fallen in battle'
+  if (s.end)
+    return !s.hp
+      ? 'Fallen in battle'
+      : s.custom
+        ? 'Trial complete'
+        : s.coast?.ending >= 0
+          ? s.coast.choices.at(-1)
+          : 'The lens awaits'
   if (s.branch)
     return s.remaining ? 'Slay the guardian' : 'Claim the relic at the stairs'
   if (s.custom) return s.remaining ? 'Recover the ember' : 'Reach the exit'

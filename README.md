@@ -4,6 +4,19 @@
 
 An independent turn-based RPG inspired by the overhead combat and equipment management of Rick Saada’s *Castle of the Winds*. The lighthouse has gone dark. Track a missing crew from Greyhaven through High Tor to Stormgate and relight the beacon.
 
+## The Living Coast
+
+A ship brings home the dead. One of them is you. **Story ◆** opens the next scene in a five-act mystery. Each new floor unlocks a scene, and the final torch opens the ending. Close the window to keep exploring and catch up later. **Ledger** opens twelve letters you can answer before the final decision. **Timeline** records recent encounters and decisions. Nine endings are possible. None requires romance.
+
+In town open **Living Coast → Village** to explore the streets or use **People** to find someone directly. Return to earlier towns from the same menu. Each day has four periods. Travel between floors, dungeon turns, conversation and dates advance time. A year has four 28-day seasons with festivals on days 7, 14 and 26.
+
+- Talk, give a favourite gift or help out. At five hearts you can invite a resident on expeditions. At eight hearts each potential partner has a personal decision, including on the friendship path.
+- Flirting is optional. Starting a relationship takes six hearts and two attraction. You can date one person at a time. Move into a cottage together, propose, marry or adopt. A clue to the hidden resident is in the cellar.
+- **Home** has a communal garden. Plant turnips and herbs, harvest after two mornings and cook stew. Buy a cottage for pets, livestock and furnishings.
+- Story decisions and major relationship milestones create local snapshots in **Saves**. Export any you want to keep. Backups and codes include the current calendar, home, relationships and story progress.
+
+Choose **Play music** in the story or **Sound off** below the game to enable the score. The game crossfades between exploration, battle, town, personal scenes and the finale. Set your device to reduce motion to turn off the animated weather, movement and hit effects.
+
 ## Protect your expedition
 
 Open **Saves** at any time. **Save now** makes a separate named snapshot. Loading or importing a save first keeps the current game under **Before restore**.
@@ -22,7 +35,7 @@ Choose a Warden, Seer or Scout. In **Adventure → Character** choose a name, po
 
 Move with arrow keys or WASD, or tap an explored tile. On smaller screens, **Zoom** follows the hero. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
 
-The main campaign has twelve seeded floors across three regions. Follow the objective above the map. A gold border marks a hunt target. Blue lanterns indicate survivors. Defeat the Drowned King and reach the torch on the last floor.
+The main campaign has twelve seeded floors across three regions. Follow the objective above the map. A gold border marks a hunt target. Blue lanterns mark echoes of residents. Rescue an echo to earn their trust. Defeat the Drowned King and reach the torch on the last floor.
 
 ## Adventure
 

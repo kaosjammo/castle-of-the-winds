@@ -1,5 +1,6 @@
-import { items, spells, roles, monsters, stats } from './game.mjs'
-import { width, height, dirs, chapter, floors, towns } from './world.mjs'
+import { people, scenes, endings } from './story.mjs?v=5.3'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=5.3'
+import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.3'
 
 const limit = 2000000
 const safe = (ok) => {
@@ -282,6 +283,75 @@ export function validate(s) {
             'Key',
           ].includes(id),
       )
+  }
+  if (s.coast !== undefined) {
+    const c = s.coast
+    const within = (n, max) => Number.isInteger(n) && n >= 0 && n <= max
+    safe(
+      c && within(c.furthest, 11) && within(c.slot, 3) && within(c.day, 1e10),
+    )
+    for (const field of [
+      'choices',
+      'history',
+      'plots',
+      'stock',
+      'pets',
+      'decor',
+      'events',
+      'pairs',
+    ])
+      safe(Array.isArray(c[field]))
+    safe(
+      c.pairs.every((pair) => typeof pair === 'string') &&
+        c.history.every(
+          (h) => h && typeof h.text === 'string' && typeof h.title === 'string',
+        ),
+    )
+    for (const field of ['meals', 'produce', 'flowers'])
+      safe(within(c[field], 1e10))
+    safe(
+      c.plots.length <= 6 &&
+        c.plots.every((n) => n === null || within(n, 1e10)),
+    )
+    safe(c.afterword === undefined || typeof c.afterword === 'string')
+    safe(c.bonds && typeof c.bonds === 'object' && !Array.isArray(c.bonds))
+    for (const [id, b] of Object.entries(c.bonds)) {
+      safe(
+        within(+id, people.length - 1) &&
+          b &&
+          within(b.friend, 14) &&
+          within(b.quest, 3),
+      )
+      for (const field of ['trust', 'respect', 'resent', 'attraction'])
+        safe(within(b[field], 1e10))
+    }
+    safe(c.partner === -1 || (within(c.partner, 12) && c.bonds[c.partner]))
+    safe(
+      c.ally === -1 || (within(c.ally, people.length - 1) && c.bonds[c.ally]),
+    )
+    if (c.ink !== undefined)
+      safe(
+        c.ink &&
+          typeof c.ink === 'object' &&
+          !Array.isArray(c.ink) &&
+          Object.entries(c.ink).every(
+            ([k, v]) =>
+              within(+k, Math.min(11, c.choices.length - 1)) && within(v, 1),
+          ),
+      )
+    safe(c.choices.length <= scenes.length)
+    safe(
+      c.choices.length === scenes.length
+        ? within(c.ending, endings.length - 1)
+        : c.ending === -1,
+    )
+    safe(
+      c.choices.every((flag, i) =>
+        i === scenes.length - 1
+          ? flag === endings[c.ending][1]
+          : scenes[i].slice(4).some((option) => option[1] === flag),
+      ),
+    )
   }
   const v = stats(s)
   safe(s.hp <= v.HP && s.mp <= v.MP && (s.hp > 0 || typeof s.end === 'string'))

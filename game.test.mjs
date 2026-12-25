@@ -1,3 +1,6 @@
+import { bond, coast, choose, unlocked, tick, social } from './play/story.mjs'
+import { answer } from './play/memories.mjs'
+import { validate, bundle, code, decode } from './play/saves.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -142,15 +145,29 @@ test('town travel preserves the expedition and is blocked in melee', () => {
   act(s, 'Flask')
   assert.equal(s.turn, turn)
 })
-function campaign(seed) {
+function campaign(seed, living = false) {
   const s = fresh(seed)
   act(s, 'Hand axe')
   act(s, 'Bone charm')
   let depth = -1
+  if (living) {
+    for (let day = 0; day < 8; day++) {
+      social(s, 0, 'talk')
+      tick(s, 3)
+    }
+    social(s, 0, 'friends')
+    social(s, 0, 'ally')
+  }
   while (!s.end && s.turn < 1500) {
     while (s.points) act(s, 'Strength')
     if (s.depth !== depth) {
       depth = s.depth
+      if (living) {
+        assert.ok(unlocked(s))
+        validate(s)
+        choose(s, 0)
+        answer(coast(s), s.depth, s.depth % 2)
+      }
       if (!s.town) act(s, 'Town')
       if (s.town) {
         act(s, 'Bounty')
@@ -189,7 +206,9 @@ function campaign(seed) {
       act(s, 'Hoarfrost')
       continue
     }
+    const echo = Object.keys(s.loot).find((i) => s.loot[i] === 'Survivor')
     const goal =
+      (living && echo !== undefined ? +echo : undefined) ??
       mark?.pos ??
       (s.remaining
         ? Number(Object.keys(s.loot).find((i) => s.loot[i] === 'Ember'))
@@ -249,4 +268,18 @@ test('marked kills, unclaimed objectives and one-time bounties', () => {
   act(s, 'Bounty')
   act(s, 'Bounty')
   assert.equal(s.gold, gold + 35)
+})
+
+test('play a complete campaign with an ally, all echoes, ledger and peaceful ending', async () => {
+  const s = campaign(42, true)
+  assert.equal(s.depth, 11)
+  assert.deepEqual(s.rescues, [0, 1, 2])
+  assert.equal(bond(s, 0).trust, 11)
+  assert.equal(s.coast.ally, 0)
+  assert.equal(s.coast.partner, -1)
+  assert.ok(unlocked(s))
+  choose(s, 8)
+  assert.equal(s.coast.ending, 8)
+  assert.equal(Object.keys(s.coast.ink).length, 12)
+  assert.deepEqual((await decode(await code(bundle(s)))).state, s)
 })
