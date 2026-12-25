@@ -1,3 +1,4 @@
+import { controller } from './controller.mjs?v=6.4'
 import { journal } from './journal.mjs?v=6'
 import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=6.3'
@@ -1226,6 +1227,7 @@ $('pack').ondrop = (e) => {
   if (Object.hasOwn(s.gear, slot)) play(slot)
 }
 render()
+controller(() => s, play, () => clearTimeout(timer))
 try {
   await ready
   assetsReady = true

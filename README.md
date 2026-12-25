@@ -4,6 +4,14 @@
 
 An independent turn-based RPG inspired by the overhead combat and equipment management of Rick Saada’s *Castle of the Winds*. The lighthouse has gone dark. Track a missing crew from Greyhaven through High Tor to Stormgate and relight the beacon.
 
+## Controllers and Steam Deck
+
+Open the game in a browser with a standard gamepad. For Steam Input, use the **Gamepad** template for the browser shortcut. Press a button once to wake the control strip. Labels follow the Steam Deck face buttons (A at the bottom). Mouse, touch or keyboard input hides the strip.
+
+- **Dungeon** — D-pad or left stick moves and attacks once per press. A waits, X searches, Y drinks a flask and LT drinks a tonic. LB and RB choose a prepared spell, RT casts it. L3 toggles the minimap and R3 visits town.
+- **Shortcuts** — Menu opens Adventure, View opens the journal and B switches between walking and browsing the interface. In town, X opens Story and Y opens Saves.
+- **Menus** — D-pad or left stick moves the highlight, A selects and B goes back. LB and RB cycle through controls. Use left and right to change a dropdown and the right stick to scroll. Use a keyboard or Steam’s on-screen keyboard for writing. Browser prompts, file pickers and painting custom maps may need a pointer or trackpad.
+
 ## The Living Coast
 
 A ship brings home the dead. One of them is you. **Story ◆** opens the next scene in a five-act mystery. Each new floor unlocks a scene, and the final torch opens the ending. Close the window to keep exploring and catch up later. **Ledger** opens twelve letters you can answer before the final decision. **Timeline** records recent encounters and decisions. Nine endings are possible. None requires romance.

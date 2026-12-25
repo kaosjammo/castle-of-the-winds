@@ -3196,3 +3196,68 @@ dialog::backdrop {
     width: 135%;
   }
 }
+
+/* Steam layout. Keep the legend inside the top layer while a book is open. */
+.using-pad {
+  padding-bottom: 62px;
+}
+body.using-pad dialog[id][open] {
+  max-height: calc(100dvh - 112px);
+}
+.using-pad [data-pad-focus] {
+  outline: 3px solid #ffdb83;
+  outline-offset: -3px;
+  box-shadow: inset 0 0 14px #d7943559;
+  scroll-margin-block: 84px;
+}
+#padHints {
+  position: fixed;
+  z-index: 100;
+  inset: auto 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 16px;
+  padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  color: #f4e8d1;
+  font: 500 14px/24px system-ui, sans-serif;
+  background: #0d1016f7;
+  border-top: 1px solid #947345;
+  box-shadow: 0 -4px 16px #0006;
+  pointer-events: none;
+}
+#padHints span {
+  white-space: nowrap;
+}
+#padHints b {
+  display: inline-block;
+  padding: 0 6px;
+  min-width: 22px;
+  border: 1px solid #9c896b;
+  border-radius: 7px;
+  background: #292931;
+  text-align: center;
+  color: #ffdb92;
+  font: 700 13px/21px system-ui, sans-serif;
+}
+@media (max-width: 700px) {
+  #padHints { gap: 2px 8px; font-size: 12px; }
+  .using-pad { padding-bottom: 115px; }
+  body.using-pad dialog[id][open] { max-height: calc(100dvh - 160px); }
+}
+
+/* Keep the whole floor and the latest combat message above the controls. */
+@media (min-width: 941px) {
+  .pad-walking .stage {
+    display: flex;
+    flex-direction: column;
+  }
+  .pad-walking #log {
+    order: -1;
+    height: 42px;
+  }
+  .pad-walking #viewport:not(.zoomed) #map {
+    width: min(100%, calc((100dvh - 246px) * 23 / 15));
+    margin-inline: auto;
+  }
+}
