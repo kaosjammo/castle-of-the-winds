@@ -1,6 +1,6 @@
 import { people, calendar, seasons } from './story.mjs?v=5.4'
-import { backup, decode, code } from './saves.mjs?v=5.4'
-import { saveLocation } from './saves.mjs?v=5.4'
+import { backup, decode, code } from './saves.mjs?v=5.7'
+import { saveLocation } from './saves.mjs?v=5.7'
 export function saves(current, replace, pause) {
   const $ = (id) => document.getElementById(id),
     dlg = $('saves'),

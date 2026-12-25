@@ -1,5 +1,13 @@
 import { width, height, dirs, random, chapter, generate } from './world.mjs?v=5.4'
 import { magic, talents, backgrounds, beasts } from './codex.mjs?v=5.4'
+import { portraitCount } from './portraits.mjs?v=5.7'
+
+export const startBase = {
+  Strength: 4,
+  Intelligence: 4,
+  Constitution: 5,
+  Dexterity: 3,
+}
 
 export function init(s) {
   const defaults = {
@@ -9,6 +17,7 @@ export function init(s) {
     portrait: 0,
     background: 'Sailor',
     mode: 'Story',
+    created: Boolean(s.started || s.turn > 0 || s.custom || s.daily || s.cycle),
     cycle: 0,
     seen: [],
     visited: {},
@@ -460,12 +469,35 @@ export function extra(s, a, note, stats) {
     s.background = key
     return true
   }
-  if (kind === 'Portrait' && !s.started && n >= 0 && n < 4) {
+  if (
+    kind === 'Portrait' &&
+    !s.started &&
+    Number.isInteger(n) &&
+    n >= 0 &&
+    n < portraitCount
+  ) {
     s.portrait = n
     return true
   }
-  if (kind === 'Mode' && !s.started) {
+  if (kind === 'Mode' && !s.started && ['Story', 'Ironman'].includes(key)) {
     s.mode = key
+    return true
+  }
+  if (
+    kind === 'Refund' &&
+    !s.started &&
+    Object.hasOwn(startBase, key) &&
+    s.base[key] > startBase[key]
+  ) {
+    const old = stats(s)
+    s.base[key]--
+    s.points++
+    s.hp = Math.min(stats(s).HP, Math.max(1, s.hp + stats(s).HP - old.HP))
+    s.mp = Math.min(stats(s).MP, Math.max(0, s.mp + stats(s).MP - old.MP))
+    return true
+  }
+  if (a === 'Create') {
+    s.created = true
     return true
   }
   if (a === 'Search' && !s.town) {
@@ -555,6 +587,7 @@ export function extra(s, a, note, stats) {
     !s.branches.includes(chapter(s))
   ) {
     const c = chapter(s)
+    s.created = true
     s.started = true
     s.branch = structuredClone(
       Object.fromEntries(floorKeys.map((k) => [k, s[k]])),

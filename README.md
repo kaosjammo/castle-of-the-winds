@@ -32,7 +32,7 @@ If the browser refuses local storage or fills its quota, download a file before 
 
 ## First expedition
 
-Choose a Warden, Seer or Scout. In **Adventure → Character** choose a name, portrait, background and rules before leaving town. Spend two starting attribute points. A Warden with a kite shield is a forgiving starting build.
+Forge your hero on the character creation screen at the start of a campaign: choose from ten bespoke portraits (five male, five female), a name, calling (Warden, Seer or Scout), origin, campaign rules and two starting attribute points. You can also revisit character customisation before leaving Greyhaven. A Warden with a kite shield is a forgiving starting build.
 
 Move with arrow keys or WASD, or tap an explored tile. On smaller screens, **Zoom** follows the hero. Walk into a monster to attack and step on loot to collect it. Space waits and restores mana. Search near interior walls for passages. Use frost on water and lava, or fire near oil. Traps, levers and vaults reward exploration.
 

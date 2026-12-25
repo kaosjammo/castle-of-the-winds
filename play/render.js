@@ -1,20 +1,23 @@
 import { marker } from './errands.mjs?v=5.4'
-import { view, distance } from './adventure.mjs?v=5.4'
+import { view, distance } from './adventure.mjs?v=5.7'
 export const sheet = new Image()
 sheet.src = 'beasts.png'
 import { width, chapter } from './world.mjs?v=5.4'
-import { monsters, item } from './game.mjs?v=5.4'
+import { monsters, item } from './game.mjs?v=5.7'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),
-  stone = new Image()
+  stone = new Image(),
+  portraitsImg = new Image()
 atlas.src = 'atlas.png'
 stone.src = 'stone.png'
+portraitsImg.src = 'portraits.png'
 export const ready = Promise.all([
   gear.decode(),
   sheet.decode(),
   atlas.decode(),
   stone.decode(),
+  portraitsImg.decode().catch(() => {}),
 ])
 const size = 80
 const x = (i) => (i % width) * size,

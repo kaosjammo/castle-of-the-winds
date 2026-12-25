@@ -1,4 +1,4 @@
-import { distance } from './adventure.mjs?v=5.4'
+import { distance } from './adventure.mjs?v=5.7'
 
 const names = {
   harbour: 'The Empty Ships',
@@ -77,6 +77,11 @@ export function score(get) {
   document.addEventListener('visibilitychange', update)
   return {
     update,
+    on: () => enabled,
+    toggle() {
+      enabled = !enabled
+      update()
+    },
     scene(id) {
       scene = id
       update()

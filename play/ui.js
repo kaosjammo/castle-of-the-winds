@@ -1,8 +1,10 @@
 import { task } from './errands.mjs?v=5.4'
-import { score } from './score.js?v=5.4'
-import { living } from './coast.js?v=5.6'
+import { score } from './score.js?v=5.7'
+import { living } from './coast.js?v=5.7'
 import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=5.4'
+import { panels } from './panels.js?v=5.7'
+import { creation } from './creation.js?v=5.7'
+import { portraits, portraitPos } from './portraits.mjs?v=5.7'
 import {
   init,
   view,
@@ -10,9 +12,9 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=5.4'
-import { bundle } from './saves.mjs?v=5.4'
-import { saves } from './save-panel.js?v=5.4'
+} from './adventure.mjs?v=5.7'
+import { bundle } from './saves.mjs?v=5.7'
+import { saves } from './save-panel.js?v=5.7'
 import {
   fresh,
   enter,
@@ -30,7 +32,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=5.4'
+} from './game.mjs?v=5.7'
 import {
   width,
   height,
@@ -42,11 +44,17 @@ import {
   missing,
   rumours,
 } from './world.mjs?v=5.4'
-import { draw, ready, sprite, impact, motion } from './render.js?v=5.4'
+import { draw, ready, impact, motion } from './render.js?v=5.7'
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d')
 const key = 'last-beacon-v4'
+const escapeHtml = (str) =>
+  String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
 let s = fresh(),
   timer
 try {
@@ -57,8 +65,8 @@ try {
 } catch {}
 init(s)
 see(s)
-const button = (a, label, help = '', disabled = false) =>
-  `<button data-action="${a}" title="${help}" ${disabled ? 'disabled' : ''}>${label}</button>`
+const button = (a, label, help = '', disabled = false, cls = '') =>
+  `<button data-action="${a}" title="${help}" ${cls ? `class="${cls}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const bonus = (name) =>
   s.relics[name]?.known === false
     ? 'May bind on wear'
@@ -68,7 +76,8 @@ const bonus = (name) =>
       item(s, name)[1] +
       (s.relics[name]?.cursed ? ' · −2 armour' : '')
 function bar(title, value, max, colour) {
-  return `<div class="bar"><i style="--colour:${colour};width:${(100 * value) / max}%"></i><span>${title} &nbsp; ${value} / ${max}</span></div>`
+  const pct = max > 0 ? Math.max(0, Math.min(100, (100 * value) / max)) : 0
+  return `<div class="bar"><i style="--colour:${colour};width:${pct}%"></i><span><em>${title}</em><strong>${value} / ${max}</strong></span></div>`
 }
 function hint() {
   return (
@@ -109,84 +118,119 @@ $('zoom').onclick = () => {
   centre()
 }
 window.addEventListener('resize', centre)
+
+const music = score(() => s)
+const openCoast = living(
+  () => s,
+  render,
+  () => clearTimeout(timer),
+  current,
+  music,
+)
+const creator = creation(
+  () => s,
+  play,
+  render,
+  () => $('manage').click(),
+  () => music.toggle(),
+  music,
+)
+
+let assetsReady = false
 function render() {
   init(s)
   coast(s)
   music.update()
-  $('coast').textContent = unlocked(s) ? 'Story ◆' : 'Living Coast'
+  creator.sync()
+  const storyReady = unlocked(s)
+  $('coast').textContent = storyReady ? 'Story ◆' : 'Living Coast'
+  $('coast').classList.toggle('has-story', storyReady)
+  const region = chapter(s)
+  const realmEl = $('realm')
+  if (realmEl) {
+    realmEl.textContent = `${towns[region]} · Chapter ${region + 1}`
+  }
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
   if (s.town || s.end) hub()
-  else {
+  else if (assetsReady) {
     draw(ctx, s)
     centre()
   }
   $('location').textContent = s.town
-    ? ['The lost crew', 'False stars', 'The last crossing'][chapter(s)]
-    : s.depth + 1 + ' / 12 · ' + floors[s.depth]
+    ? ['The Lost Crew', 'False Stars', 'The Last Crossing'][region]
+    : `Floor ${s.depth + 1} / 12 · ${floors[s.depth]}`
   $('goal').textContent = s.town
-    ? 'Chapter ' + (chapter(s) + 1) + ' of 3'
+    ? `Chapter ${region + 1} of 3`
     : objective(s)
   $('wallet').innerHTML =
-    '<b>' +
-    s.gold +
-    ' gold</b> · ' +
-    s.kills +
-    ' slain · ' +
-    s.known.length +
-    ' spells ' +
-    (!s.town && !s.end ? button('Town', 'Visit town') : '')
+    `<div class="purse-metrics"><span class="coin-chip"><b>${s.gold}</b> gold</span><span>${s.kills} slain</span><span>${s.known.length} spells</span></div>` +
+    (!s.town && !s.end ? button('Town', 'Visit town', '', false, 'btn-town') : '')
   if (s.branch)
     $('location').textContent = [
       'The Shipwreck',
       'Silent Abbey',
       'Dragon Ruins',
-    ][chapter(s)]
+    ][region]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
   $('inspect').textContent = hint()
+  const p = portraits[s.portrait] ?? portraits[0]
   $('hero').innerHTML =
-    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
-  sprite($('portrait').getContext('2d'), 28 + s.portrait, 0, 0, 156, 184)
-  $('profile').textContent =
-    s.role +
-    ' · ' +
-    s.background +
-    ' · ' +
-    s.mode +
-    (s.injury ? ' · Injured' : '') +
-    (s.wear >= 40 ? ' · Worn weapon' : '')
-  $('load').textContent = 'Load ' + mass(s) + ' / ' + capacity(s)
+    `<div class="hero-avatar" role="img" aria-label="${escapeHtml(p.name)}, ${escapeHtml(p.title)}" style="background-position:${portraitPos(p.id)}"></div>` +
+    `<div class="vitals"><div class="hero-title-row"><h2>${escapeHtml(s.name)}</h2><span class="lv-badge">Lv ${s.level}</span></div>${bar('HP', s.hp, v.HP, '#a83226')}${bar('MP', s.mp, v.MP, '#275d94')}${bar('XP', s.xp, 15 * s.level, '#9e7d34')}</div>`
+  const statuses = [
+    s.role,
+    s.background,
+    s.mode,
+    s.injury ? 'Injured' : '',
+    s.wear >= 40 ? 'Worn weapon' : '',
+  ].filter(Boolean)
+  $('profile').innerHTML =
+    `<span class="profile-tags">${statuses.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</span>` +
+    (!s.started && s.town && !s.end && !s.custom
+      ? '<button type="button" class="btn-edit-hero" data-edit-hero>Edit hero</button>'
+      : '')
+  const loadMass = mass(s)
+  const loadCap = capacity(s)
+  const loadPct = Math.min(100, Math.round((loadMass * 100) / Math.max(1, loadCap)))
+  const overloaded = loadMass > loadCap
+  $('load').innerHTML =
+    `<div class="load-meta ${overloaded ? 'overloaded' : ''}"><span>Carry load</span><strong>${loadMass} / ${loadCap}${overloaded ? ' · Heavy' : ''}</strong></div><div class="load-track"><i style="width:${loadPct}%"></i></div>`
   $('stats').innerHTML =
     (s.points
-      ? `<div class="wide">${s.points} attribute points available</div>`
+      ? `<div class="wide points-banner">${s.points} attribute point${s.points === 1 ? '' : 's'} available</div>`
       : '') +
     attrs
       .map(
         (name, i) =>
-          `<div class="flex">${name} <b>${v[name]}</b>${s.points ? button(name, '+', ['Attack', 'Spell power and mana', 'Maximum health', 'Critical hit chance'][i]) : ''}</div>`,
+          `<div class="stat-tile"><span class="stat-name">${name.slice(0, 3)}</span><b>${v[name]}</b>${s.points ? button(name, '+', ['Attack', 'Spell power and mana', 'Maximum health', 'Critical hit chance'][i], false, 'stat-up') : ''}</div>`,
       )
       .join('') +
-    `<small class="wide">Attack ${v.Attack} &nbsp; · &nbsp; Armour ${v.Armour} &nbsp; · &nbsp; Critical ${v.crit}%</small>`
+    `<div class="wide combat-readout"><span><small>ATK</small><b>${v.Attack}</b></span><span><small>ARM</small><b>${v.Armour}</b></span><span><small>CRIT</small><b>${v.crit}%</b></span></div>`
   $('gear').innerHTML = Object.entries(s.gear)
-    .map(([slot, name]) =>
-      button(
+    .map(([slot, name]) => {
+      const cursed = name && s.relics[name]?.cursed
+      return button(
         slot,
-        `${name ? icon(name) : ''}<small>${slot}</small><b>${name ? label(s, name) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
+        `${name ? icon(name) : ''}<small class="slot-label">${slot}</small><b>${name ? escapeHtml(label(s, name)) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
         name ? 'Remove ' + label(s, name) : '',
         !name,
-      ),
-    )
+        `slot-btn ${name ? 'filled' : 'empty'}${cursed ? ' cursed' : ''}`,
+      )
+    })
     .join('')
   $('pack').innerHTML =
     s.pack
-      .map((name) =>
-        button(
+      .map((name) => {
+        const cursed = s.relics[name]?.cursed && s.relics[name]?.known
+        return button(
           name,
           icon(name) +
-            label(s, name) +
-            '<small>' +
+            '<b>' +
+            escapeHtml(label(s, name)) +
+            '</b><small>' +
             item(s, name)[0] +
             ' · ' +
             bonus(name) +
@@ -194,43 +238,61 @@ function render() {
           s.relics[name]?.known === false
             ? 'Equip at risk of a binding curse'
             : 'Equip ' + label(s, name),
-        ),
-      )
-      .join('') || '<small>Empty</small>'
+          false,
+          `slot-btn filled${cursed ? ' cursed' : ''}`,
+        )
+      })
+      .join('') || '<small class="empty-pack">Backpack empty</small>'
   $('actions').innerHTML =
     s.hotbar
       .map((id) => spells.find(([name]) => name === id))
       .map(([name, cost, help]) =>
         button(
           name,
-          name +
-            '<small>' +
-            ((s.hotbar.indexOf(name) + 1) % 10) +
-            ' · ' +
-            cost +
-            ' MP</small>',
+          `<kbd>${(s.hotbar.indexOf(name) + 1) % 10}</kbd><strong>${name}</strong><small>${cost} MP</small>`,
           help,
           s.mp < cost,
+          'act-btn act-spell',
         ),
       )
       .join('') +
     button(
       'Flask',
-      'Flask × ' + s.flasks + '<small>+18 HP</small>',
+      `<strong>Flask ×${s.flasks}</strong><small>+18 HP</small>`,
       'Heal',
       !s.flasks || s.hp === v.HP,
+      'act-btn act-item',
     ) +
     button(
       'Tonic',
-      'Tonic × ' + s.tonics + '<small>+12 MP</small>',
+      `<strong>Tonic ×${s.tonics}</strong><small>+12 MP</small>`,
       'Restore mana',
       !s.tonics || s.mp === v.MP,
+      'act-btn act-item',
     ) +
-    button('Wait', 'Wait<small>+1 MP</small>', 'Space') +
-    button('Search', 'Search<small>4 steps</small>') +
+    button(
+      'Wait',
+      '<kbd>Spc</kbd><strong>Wait</strong><small>+1 MP</small>',
+      'Space',
+      false,
+      'act-btn act-util',
+    ) +
+    button(
+      'Search',
+      '<strong>Search</strong><small>4 steps</small>',
+      'Reveal secrets & clues',
+      false,
+      'act-btn act-util',
+    ) +
     s.belt
       .map((id, i) =>
-        button('Quick:' + i, label(s, id) + '<small>Belt</small>'),
+        button(
+          'Quick:' + i,
+          `<strong>${escapeHtml(label(s, id))}</strong><small>Belt</small>`,
+          'Swap from belt',
+          false,
+          'act-btn act-belt',
+        ),
       )
       .join('')
   for (const b of document.querySelectorAll('#gear button,#pack button')) {
@@ -282,7 +344,7 @@ function play(a) {
     tab = 'Inn'
     checkpoint()
   }
-  if (a === 'Depart' && s.turn === 0) checkpoint()
+  if ((a === 'Depart' || a === 'Create') && s.turn === 0) checkpoint()
   render()
   if (wasTown !== s.town || s.end) window.scrollTo(0, 0)
   if (
@@ -382,8 +444,21 @@ map.onpointermove = (e) => {
 }
 map.onpointerleave = () => ($('inspect').textContent = hint())
 document.addEventListener('click', (e) => {
-  if (e.target.dataset.tab) {
-    tab = e.target.dataset.tab
+  if (e.target.closest('[data-edit-hero]')) {
+    if (!s.started && !s.end && !s.custom) {
+      s.created = false
+      render()
+      window.scrollTo(0, 0)
+    }
+    return
+  }
+  if (e.target.closest('[data-story]')) {
+    openCoast()
+    return
+  }
+  const tabBtn = e.target.closest('[data-tab]')
+  if (tabBtn) {
+    tab = tabBtn.dataset.tab
     hub()
     return
   }
@@ -397,7 +472,8 @@ document.addEventListener('click', (e) => {
     newGame()
     return
   }
-  if (e.target.dataset.step) return play(Number(e.target.dataset.step))
+  const stepBtn = e.target.closest('[data-step]')
+  if (stepBtn) return play(Number(stepBtn.dataset.step))
   const b = e.target.closest('[data-action]')
   if (!b) return
   const focus = b.matches(':focus-visible')
@@ -433,6 +509,7 @@ const keys = {
 }
 document.addEventListener('keydown', (e) => {
   if (
+    document.body.classList.contains('is-creating') ||
     s.town ||
     s.end ||
     document.querySelector('dialog[open]') ||
@@ -460,7 +537,7 @@ $('journal').onclick = () => {
     row.textContent = text
     pages.append(row)
   }
-  entry('h2', s.custom ? 'Custom trial' : floors[s.depth])
+  entry('h3', s.custom ? 'Custom trial' : floors[s.depth])
   entry('p', objective(s))
   if (!s.custom) {
     if (!s.end && !s.branch) entry('p', rumours[s.depth])
@@ -482,14 +559,6 @@ $('journal').onclick = () => {
   $('book').showModal()
 }
 
-const music = score(() => s)
-const openCoast = living(
-  () => s,
-  render,
-  () => clearTimeout(timer),
-  current,
-  music,
-)
 function current() {
   let cp = null
   try {
@@ -506,6 +575,7 @@ saves(
     clearTimeout(timer)
     localStorage.setItem(key + '-checkpoint', JSON.stringify(data.checkpoint))
     s = init(data.state)
+    s.created = true
     see(s)
     tab = 'Inn'
     render()
@@ -550,19 +620,24 @@ function newGame(action = '', draft = '') {
         .filter(Boolean)
         .map((id) => last.relics[id]?.name ?? id),
     })
-  if (action === 'Daily') s.daily = date
+  if (action === 'Daily') {
+    s.daily = date
+    s.created = true
+  }
   if (!s.daily && s.history.some((h) => !h.alive && h.depth === 0)) {
     enter(s, 0)
     s.town = true
   }
   if (action === 'Trial') {
     s.custom = draft
+    s.created = true
     s.relics = {}
     enter(s, 0)
     s.town = true
   }
   if (action === 'Plus') {
     s.cycle = last.cycle + 1
+    s.created = true
     s.base = { ...last.base }
     s.known = [...last.known]
     s.hotbar = [...last.hotbar]
@@ -583,7 +658,7 @@ function hub() {
     region * 50 +
     '%"><h2>' +
     towns[region] +
-    (s.rep[region] >= 5 ? ' · Rebuilt' : '') +
+    (s.rep[region] >= 5 ? ' <span class="rebuilt-badge">Rebuilt</span>' : '') +
     '</h2></div>'
   if (s.end) {
     const life = coast(s)
@@ -594,7 +669,7 @@ function hub() {
     } catch {}
     $('hub').innerHTML =
       art +
-      '<article><h2>' +
+      '<article class="end-card"><h2>' +
       (s.hp && !s.custom
         ? (endings[life.ending]?.[1] ?? 'The lens awaits')
         : objective(s)) +
@@ -605,19 +680,22 @@ function hub() {
           : (endings[life.ending]?.[2] ??
             'Open Story to decide the fate of both shores.')
         : 'The tide takes another warden.') +
-      '</p><p>Level ' +
+      '</p><div class="end-stats"><span>Level ' +
       s.level +
-      ' · ' +
+      '</span><span>' +
       s.kills +
-      ' slain · ' +
+      ' slain</span><span>' +
       s.rescues.length +
-      ' of 3 rescued · ' +
+      ' / 3 rescued</span><span>' +
       s.turn +
-      ' turns · Seed ' +
+      ' turns</span><span>Seed ' +
       s.world +
-      '</p>' +
-      (retry ? '<button id="retry">Retry floor</button> ' : '') +
-      '<button id="again">New campaign</button></article>'
+      '</span></div><div class="end-actions">' +
+      (retry ? '<button id="retry" class="btn-primary">Retry floor</button>' : '') +
+      (unlocked(s)
+        ? '<button data-story class="btn-primary">Decide the fate of the coast →</button>'
+        : '') +
+      '<button id="again">New campaign</button></div></article>'
     return
   }
   const choose = !s.started
@@ -629,9 +707,9 @@ function hub() {
             name +
             '" aria-pressed="' +
             (s.role === name) +
-            '">' +
+            '"><strong>' +
             name +
-            '<small>' +
+            '</strong><small>' +
             help +
             '</small></button>',
         )
@@ -645,10 +723,11 @@ function hub() {
     return button(
       'Buy:' + id,
       (items[id] ? icon(id) : '') +
-        id +
-        ' · ' +
+        '<div class="offer-top"><strong>' +
+        escapeHtml(id) +
+        '</strong><span class="price-tag">' +
         cost +
-        'g<small>' +
+        'g</span></div><small>' +
         (spell
           ? spell[1] + ' MP · ' + spell[2]
           : items[id]
@@ -659,6 +738,7 @@ function hub() {
         '</small>',
       'Buy ' + id,
       s.gold < cost,
+      'offer-card',
     )
   }
   let content = ''
@@ -666,19 +746,17 @@ function hub() {
     content =
       button(
         'Rest',
-        s.rested && !s.furniture.includes('Hearth')
-          ? 'Rest · 8g'
-          : 'Rest · Free',
+        `<div class="offer-top"><strong>Rest at the Inn</strong><span class="price-tag">${s.rested && !s.furniture.includes('Hearth') ? '8g' : 'Free'}</span></div><small>Restore full health, mana and injuries</small>`,
         'Restore health and mana',
         s.rested && !s.furniture.includes('Hearth') && s.gold < 8,
+        'offer-card',
       ) +
       button(
         'Bounty',
-        s.bounty < 0
-          ? 'Bounty paid'
-          : 'Bounty · ' + Math.min(8, s.bounty) + '/8 slain · 35g',
+        `<div class="offer-top"><strong>Region Bounty</strong><span class="price-tag">${s.bounty < 0 ? 'Paid' : '35g'}</span></div><small>${s.bounty < 0 ? 'Bounty collected for this region' : s.bounty >= 8 ? 'Ready to collect · 8/8 slain' : `${s.bounty} / 8 monsters slain`}</small>`,
         'Slay eight monsters in this region',
         s.bounty < 8,
+        'offer-card',
       )
   if (tab === 'Merchant')
     content = offers
@@ -691,10 +769,22 @@ function hub() {
         .map((id) =>
           button(
             'Sell:' + id,
-            icon(id) + 'Sell ' + label(s, id) + ' · ' + price(s, id) + 'g',
+            icon(id) +
+              '<div class="offer-top"><strong>Sell ' +
+              escapeHtml(label(s, id)) +
+              '</strong><span class="price-tag">+' +
+              price(s, id) +
+              'g</span></div><small>' +
+              item(s, id)[0] +
+              ' · ' +
+              bonus(id) +
+              '</small>',
+            'Sell ' + label(s, id),
+            false,
+            'offer-card',
           ),
         )
-        .join('') || 'Your pack is empty.'
+        .join('') || '<p class="empty-msg">Your backpack is empty.</p>'
   if (tab === 'Sage')
     content =
       s.pack
@@ -702,9 +792,12 @@ function hub() {
         .map((id) =>
           button(
             'Identify:' + id,
-            'Identify ' + label(s, id) + ' · 4g',
+            '<div class="offer-top"><strong>Identify ' +
+              escapeHtml(label(s, id)) +
+              '</strong><span class="price-tag">4g</span></div><small>Reveal true stats and any curse</small>',
             'Reveal item and curse',
             s.gold < 4,
+            'offer-card',
           ),
         )
         .join('') +
@@ -712,23 +805,22 @@ function hub() {
           .filter(([id]) => spells.some(([n]) => n === id))
           .map(buy)
           .join('') ||
-      'All available spells learnt. Bring sealed items here for identification.'
+      '<p class="empty-msg">All available spells learnt. Bring sealed items here for identification.</p>'
   if (tab === 'Shrine')
     content =
       button(
         'Shrine',
-        'Lift curses · 12g',
+        `<div class="offer-top"><strong>Lift Curses</strong><span class="price-tag">12g</span></div><small>${bound(s).length} known curse${bound(s).length === 1 ? '' : 's'} · frees bound slots</small>`,
         'Cleanse all known curses',
         !bound(s).length || s.gold < 12,
+        'offer-card',
       ) +
-      '<p>' +
-      bound(s).length +
-      ' known curses. Cursed gear binds to its slot and costs two armour.</p>'
+      '<p class="empty-msg">Cursed gear binds to its slot and costs two armour until cleansed.</p>'
   $('hub').innerHTML =
     art +
-    '<article><p>' +
-    (s.daily ? 'Daily challenge · ' + s.daily + ' · ' : '') +
-    (s.cycle ? 'New Game +' + s.cycle + ' · ' : '') +
+    '<article class="town-body"><p class="town-lore">' +
+    (s.daily ? '<span class="mode-tag">Daily ' + s.daily + '</span> ' : '') +
+    (s.cycle ? '<span class="mode-tag">NG+' + s.cycle + '</span> ' : '') +
     (s.custom
       ? 'Custom trial. Collect the ember and reach the stairs.'
       : unlocked(s)
@@ -738,9 +830,13 @@ function hub() {
           : rumours[s.depth]) +
     '</p>' +
     choose +
-    '<div class="flex"><b>' +
-    s.gold +
-    ' gold</b>' +
+    '<div class="departure">' +
+    (unlocked(s)
+      ? '<button type="button" class="btn-story-cta" data-story>Open Story ◆</button>'
+      : '') +
+    (!s.started && !s.custom
+      ? '<button type="button" class="btn-subtle" data-edit-hero>Character creation</button>'
+      : '') +
     button(
       'Depart',
       s.custom
@@ -748,8 +844,13 @@ function hub() {
         : s.branch
           ? 'Resume branch →'
           : 'Enter ' + floors[s.depth] + ' →',
+      '',
+      false,
+      'btn-depart',
     ) +
-    '</div><nav>' +
+    '</div><div class="quarters-head"><h3>Town Quarters</h3><span class="coin-chip"><b>' +
+    s.gold +
+    '</b> gold</span></div><nav class="quarter-tabs">' +
     tabs
       .map(
         (t) =>
@@ -779,9 +880,14 @@ $('pack').ondrop = (e) => {
   const slot = e.dataTransfer.getData('text/plain')
   if (Object.hasOwn(s.gear, slot)) play(slot)
 }
+render()
 try {
   await ready
-  render()
+  assetsReady = true
+  if (!s.town && !s.end && s.created) {
+    draw(ctx, s)
+    centre()
+  }
 } catch (error) {
   $('hub').hidden = false
   $('hub').textContent =

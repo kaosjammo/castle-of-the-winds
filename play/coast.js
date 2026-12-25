@@ -1,7 +1,7 @@
 import { task, follow } from './errands.mjs?v=5.4'
 import { letters, answer, farewell } from './memories.mjs?v=5.4'
 import { atmosphere } from './cinema.js?v=5.4'
-import { stats } from './game.mjs?v=5.4'
+import { stats } from './game.mjs?v=5.7'
 import {
   outings,
   outing,
