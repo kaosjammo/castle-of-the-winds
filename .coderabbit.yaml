@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  review_status: true
+  collapse_walkthrough: false
+  poem: false
+  enable_prompt_for_ai_agents: true
+
+  path_filters:
+    - "!**/*.png"
+    - "!**/*.mp3"
+    - "!**/*.svg"
+
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+
+  path_instructions:
+    - path: "play/**/*.{js,mjs,html,css}"
+      instructions: |
+        This is a zero-build static web RPG served directly from `play/` on GitHub Pages.
+        - Do not suggest adding bundlers, npm runtime dependencies, or build steps.
+        - Whenever a file in `play/` adds or updates a relative import or version query string (`?v=...`), verify that `play/sw.js` lists the exact matching entry in `assets` (enforced by `release.test.mjs`).
+        - Watch for regressions in mobile/touch ergonomics (viewport-fit=cover, 16px inputs to prevent iOS zoom), Steam Deck / gamepad navigation, and `prefers-reduced-motion` support.
+        - Flag any unsafe HTML/DOM insertion (`innerHTML`, etc.) for user-controlled text such as hero names, journal notes, or imported save/map codes.
+
+    - path: "play/saves.mjs"
+      instructions: |
+        - Preserve backward compatibility with existing browser saves, JSON backups, and `LB1-` restore codes.
+        - Verify checksum validation, strict input sanitization for untrusted save/map payloads, and deterministic PRNG state preservation.
+
+    - path: "play/{game,adventure,story,minimap,controller,journal,errands,memories,world,codex,portraits,prompts}.mjs"
+      instructions: |
+        - Keep core game modules pure and DOM-free so they remain directly testable under Node 22 (`node --test`).
+        - Check for fog-of-war leaks (unexplored tiles, hidden traps/caches, disguised mimics), deterministic seed drift, softlocks across floors/endings, and accidental turn-spending on controller stick drift or held inputs.
+
+    - path: "*.test.mjs"
+      instructions: |
+        - Tests run with Node 22's built-in `node --test` (`node:test` + `node:assert/strict`) with no external test frameworks.
+        - Ensure new gameplay, save-format, controller, UI/mobile, or asset changes have focused, deterministic regression tests.
+
+chat:
+  auto_reply: true
