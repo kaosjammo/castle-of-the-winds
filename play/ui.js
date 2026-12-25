@@ -1,6 +1,6 @@
 import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=5.4'
-import { living } from './coast.js?v=5.4'
+import { living } from './coast.js?v=5.6'
 import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
 import { panels } from './panels.js?v=5.4'
 import {

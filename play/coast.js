@@ -133,7 +133,16 @@ export function living(get, render, pause, current, music) {
               'Read the ledger · ' + letters[c.choices.length - 1][0],
             )
           : '') +
-        button('continue', 'Continue')
+        button(
+          'continue',
+          c.ending >= 0
+            ? 'Read the epilogue'
+            : unlocked(s)
+              ? 'Continue the story'
+              : s.town
+                ? 'Return to town'
+                : 'Return to the dungeon',
+        )
       )
     if (c.ending >= 0)
       return (
@@ -164,34 +173,44 @@ export function living(get, render, pause, current, music) {
           : 'Reach floor ' + (sc[1] + 1) + ' to continue the investigation.') +
         '</p><p>Visit the pier at night. The drowned leave their belongings there.</p>'
       )
+    const final = sc.length === 4
+    const options = final ? endings : sc.slice(4)
+    const actions = options
+      .map(([title], i) =>
+        button('choice:' + i, title, final && !allowed(s, i)),
+      )
+      .join('')
+    const reminder =
+      final && Object.keys(c.ink || {}).length < letters.length
+        ? '<p>Choosing an ending closes the ledger.</p>' +
+          button('Ledger', 'Review unfinished letters')
+        : ''
     return (
+      '<div class="decision">' +
       painting(
         sc[0],
         [46, 0, 2, 24, 4, 12, 46, 8, 12, 46, 35, 47, null][c.choices.length],
       ) +
-      '<small>Act ' +
+      '<section class="passage"><small>Act ' +
       (sc[0] + 1) +
       ' · ' +
       acts[sc[0]] +
       '</small><h2>' +
       sc[2] +
       '</h2><p>' +
-      (echo(s) ? echo(s) + '\n\n' : '') +
-      sc[3] +
+      [echo(s), sc[3]].filter(Boolean).join('\n\n') +
       '</p>' +
-      (sc.length > 4
-        ? sc
-            .slice(4)
-            .map(([title], i) => button('choice:' + i, title))
-            .join('')
-        : endings
-            .map(([title], i) => button('choice:' + i, title, !allowed(s, i)))
-            .join('') +
-          (Object.keys(c.ink || {}).length < letters.length
-            ? '<p>Finishing the story closes the ledger. You can still answer unfinished letters now.</p>' +
-              button('Ledger', 'Review the ledger')
-            : '') +
-          '<small>To open both shores, remember the names, give the coast a vote and earn a confidant, trust your double or rescue two villagers.</small>')
+      reminder +
+      '<h3 id="decisionPrompt">' +
+      (final ? 'Choose your ending' : 'What do you do?') +
+      '</h3>' +
+      '<div class="answers" role="group" aria-labelledby="decisionPrompt">' +
+      actions +
+      '</div>' +
+      (final
+        ? '<small>To open both shores, remember the names, give the coast a vote and earn a confidant, trust your double or rescue two villagers.</small>'
+        : '') +
+      '</section></div>'
     )
   }
   function residents(s, c) {
@@ -617,16 +636,22 @@ export function living(get, render, pause, current, music) {
         '</p><p>' +
         c.pairs.join(' · ') +
         '</p>'
+    const focused = page === 'Story' && (result || unlocked(s))
+    dlg.classList.toggle('reading', focused)
+    dlg.querySelector('form button').textContent =
+      focused && !result ? 'Decide later' : 'Close'
+    const menu =
+      '<nav>' + tabs.map((t) => button(t, t, t === page)).join('') + '</nav>'
     $('lifeBody').innerHTML =
-      '<small>' +
-      time(s) +
-      '</small><nav>' +
-      tabs.map((t) => button(t, t, t === page)).join('') +
-      '</nav>' +
+      (focused
+        ? '<details><summary>Coast menu</summary>' + menu + '</details>'
+        : '<small>' + time(s) + '</small>' + menu) +
       (page !== 'Visit' && message
         ? '<p class="notice">' + message + '</p>'
         : '') +
       content
+    if (result && focused)
+      dlg.querySelector('[data-life="continue"]').focus({ preventScroll: true })
     const canvas = dlg.querySelector('canvas')
     if (canvas) atmosphere(canvas, Number(canvas.dataset.weather))
     music.scene(
@@ -656,6 +681,7 @@ export function living(get, render, pause, current, music) {
     message = ''
     show()
     dlg.showModal()
+    if (dlg.classList.contains('reading')) dlg.focus({ preventScroll: true })
   }
   dlg.onclose = () => music.scene(null)
   $('coast').onclick = open

@@ -880,3 +880,180 @@ textarea {
     float: none;
   }
 }
+#life.reading {
+  background: #161511;
+  border: 1px solid #987549;
+  outline: none;
+}
+#life.reading:has(.decision) {
+  width: min(1080px, 96vw);
+  padding: 0;
+}
+#life.reading > h2 {
+  display: none;
+}
+#life.reading .close,
+#life.reading summary {
+  font:
+    15px/24px Georgia,
+    serif;
+  color: #d6c8ad;
+  border: none;
+  background: none;
+  box-shadow: none;
+  margin: 0;
+  padding: 11px 16px;
+  cursor: pointer;
+}
+#life.reading summary {
+  width: fit-content;
+}
+#life.reading .close:hover,
+#life.reading summary:hover {
+  color: #ffe5aa;
+  text-decoration: underline;
+}
+#life.reading details[open] nav {
+  clear: both;
+  margin: 0;
+  padding: 6px;
+}
+.decision {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  border-top: 1px solid var(--edge);
+}
+#life .decision .scene {
+  aspect-ratio: auto;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  isolation: isolate;
+  background: none;
+}
+#life .decision .scene:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url(acts.png) 0 0 / 200% 200%;
+  width: auto;
+  aspect-ratio: 1;
+  height: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#life .decision .act1:before {
+  background-position: 100% 0;
+}
+#life .decision .act2:before {
+  background-position: 0 100%;
+}
+#life .decision .act3:before {
+  background-position: 100% 100%;
+}
+#life .decision .act4:before {
+  background: url(dawn.png) center / cover;
+}
+#life .decision .person {
+  width: 27%;
+  margin: 6%;
+}
+#life .passage {
+  padding: clamp(18px, 2.4vw, 36px);
+  border: 0;
+  background: none;
+  min-width: 0;
+}
+#life .passage h2 {
+  font-size: clamp(25px, 2.4vw, 36px);
+  margin: 3px 0;
+  color: #ffe2a3;
+}
+#life .passage p {
+  line-height: 1.42;
+  margin: 12px 0 20px;
+}
+#life .passage h3 {
+  color: #edd59e;
+  font-size: 20px;
+}
+.answers {
+  display: grid;
+  gap: 8px;
+}
+#life .answers button,
+#life [data-life='continue'] {
+  margin: 0;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #392b19;
+  color: #ffedc7;
+  border: 1px solid #bc904d;
+  padding: 12px 16px;
+  min-height: 48px;
+  font-size: 18px;
+}
+#life .answers button:enabled:after,
+#life [data-life='continue']:after {
+  content: '→';
+  color: #edc477;
+  margin-left: 15px;
+}
+#life .answers button:is(:hover, :focus-visible):enabled,
+#life [data-life='continue']:is(:hover, :focus-visible) {
+  background: #644620;
+  border-color: #ffdf96;
+}
+#life [data-life='continue'] {
+  margin-top: 16px;
+  width: 100%;
+}
+@media (max-width: 800px), (max-height: 630px) {
+  .decision {
+    display: block;
+  }
+  #life .decision .scene {
+    height: clamp(94px, 20dvh, 185px);
+  }
+  #life .decision .scene:before {
+    width: 100%;
+    height: auto;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+  #life .decision .person {
+    width: auto;
+    height: 75%;
+    margin: 2%;
+  }
+  #life .passage {
+    padding: 14px 18px;
+  }
+  #life.reading .close,
+  #life.reading summary {
+    padding: 9px 8px;
+    font-size: 14px;
+  }
+  #life.reading #listenScore {
+    float: right;
+  }
+  #life .answers button {
+    font-size: 16px;
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 540px) {
+  #life .decision .scene {
+    height: clamp(76px, calc(100dvh - 680px), 145px);
+  }
+  #life .decision .person {
+    height: 63%;
+  }
+  #life .passage p {
+    line-height: 1.36;
+    margin-bottom: 14px;
+  }
+}
