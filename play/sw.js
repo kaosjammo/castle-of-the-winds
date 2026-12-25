@@ -3,7 +3,7 @@ const version = prefix + '6.7'
 const assets = [
   './',
   'prompts.mjs?v=6.5',
-  'controller.mjs?v=6.6',
+  'controller.mjs?v=6.7',
   'journal.mjs?v=6.6',
   'errands.mjs?v=6.6',
   'coast.js?v=6.6',

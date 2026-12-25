@@ -1,5 +1,5 @@
 import { ask } from './prompts.mjs?v=6.5'
-import { controller } from './controller.mjs?v=6.6'
+import { controller } from './controller.mjs?v=6.7'
 import { journal } from './journal.mjs?v=6.6'
 import { task } from './errands.mjs?v=6.6'
 import { score } from './score.js?v=6.6'
@@ -175,9 +175,12 @@ function openSheet(tabId, asDrawer = drawerScreen()) {
   sheetTab = tabId
   if (tabId === 'map') minimapOpen = true
   mobileDrawer = asDrawer ? tabId : null
-  if (document.activeElement?.closest?.('#sheetTabs'))
-    document.activeElement.blur()
+  const inTabs = document.activeElement?.closest?.('#sheetTabs')
   syncPanels()
+  if (inTabs && !asDrawer)
+    document
+      .querySelector(`#sheetTabs [data-sheet="${tabId}"]`)
+      ?.focus({ preventScroll: true })
   if (tabId === 'map' && !s.town && !s.end) renderMinimap()
 }
 function closeDrawer() {
@@ -221,7 +224,11 @@ function renderMinimap() {
     'aria-label',
     `Floor minimap for ${place}, ${snap.percent}% explored. Click an explored tile to walk there.`,
   )
-  if (minimapOpen)
+  if (
+    minimapOpen &&
+    sheetTab === 'map' &&
+    (!drawerScreen() || mobileDrawer === 'map')
+  )
     drawMinimap(mctx, s, {
       hover: minimapHover,
       viewport: viewportBox(),
@@ -350,10 +357,7 @@ function render() {
     minimapHover = -1
     renderMinimap()
     hub()
-  } else if (assetsReady) {
-    draw(ctx, s)
-    centre()
-  } else {
+  } else if (!assetsReady) {
     renderMinimap()
   }
   $('location').textContent = s.town
@@ -524,6 +528,10 @@ function render() {
     }),
   )
   $('log').scrollTop = 0
+  if (!s.town && !s.end && assetsReady) {
+    draw(ctx, s)
+    centre()
+  }
   persist()
 }
 function play(a) {
@@ -918,7 +926,7 @@ document.addEventListener('click', (e) => {
     return
   }
   if (e.target.closest('#topNav button')) {
-    if (mobileDrawer === 'menu') closeDrawer()
+    closeDrawer()
   }
   if (e.target.closest('[data-edit-hero]')) {
     closeDrawer()
@@ -1012,7 +1020,6 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     document.body.classList.contains('is-creating') ||
-    s.town ||
     s.end ||
     document.querySelector('dialog[open]') ||
     dialog.open ||
@@ -1022,21 +1029,19 @@ document.addEventListener('keydown', (e) => {
     e.target.closest?.('input, textarea, select')
   )
     return
-  if (lower === 'm') {
+  if ((lower === 'i' || lower === 'c') && !e.repeat) {
+    e.preventDefault()
+    const target = lower === 'i' ? 'inventory' : 'hero'
+    if (drawerScreen() && mobileDrawer === target) closeDrawer()
+    else openSheet(target, drawerScreen())
+    return
+  }
+  if (lower === 'm' && !s.town) {
     e.preventDefault()
     if (!e.repeat) toggleMinimap()
     return
   }
-  if (lower === 'i' && !e.repeat) {
-    e.preventDefault()
-    openSheet('inventory', drawerScreen())
-    return
-  }
-  if (lower === 'c' && !e.repeat) {
-    e.preventDefault()
-    openSheet('hero', drawerScreen())
-    return
-  }
+  if (s.town || mobileDrawer) return
   const a =
     keys[lower] ??
     (/^[0-9]$/.test(e.key) ? s.hotbar[(Number(e.key) + 9) % 10] : undefined)
