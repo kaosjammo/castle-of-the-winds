@@ -401,18 +401,32 @@ function describe(i) {
 let holdInspect,
   touchStart = null,
   suppressMapClickUntil = 0
+const activePointers = new Set()
 map.oncontextmenu = (e) => {
   if (touchStart || performance.now() < suppressMapClickUntil)
     e.preventDefault()
 }
 map.onpointerdown = (e) => {
-  if (e.pointerType === 'mouse') return
   suppressMapClickUntil = 0
+  if (e.pointerType === 'mouse') return
+  activePointers.add(e.pointerId)
+  if (activePointers.size > 1) {
+    clearTimeout(holdInspect)
+    touchStart = null
+    suppressMapClickUntil = performance.now() + 500
+    return
+  }
   clearTimeout(holdInspect)
   const startCell = cell(e)
-  touchStart = { x: e.clientX, y: e.clientY, cell: startCell, inspected: false }
+  touchStart = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    cell: startCell,
+    inspected: false,
+  }
   holdInspect = setTimeout(() => {
-    if (!touchStart) return
+    if (!touchStart || touchStart.id !== e.pointerId) return
     touchStart.inspected = true
     suppressMapClickUntil = performance.now() + 500
     $('inspect').textContent = describe(startCell)
@@ -427,13 +441,16 @@ map.onpointermove = (e) => {
   }
   if (
     touchStart &&
+    e.pointerId === touchStart.id &&
     Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 14
   )
     clearTimeout(holdInspect)
 }
 map.onpointerup = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (!touchStart || e.pointerId !== touchStart.id) return
   clearTimeout(holdInspect)
-  if (e.pointerType === 'mouse' || !touchStart) return
   const start = touchStart
   touchStart = null
   if (start.inspected) {
@@ -449,9 +466,13 @@ map.onpointerup = (e) => {
     play(step)
   }
 }
-map.onpointercancel = () => {
-  clearTimeout(holdInspect)
-  touchStart = null
+map.onpointercancel = (e) => {
+  if (e.pointerType === 'mouse') return
+  activePointers.delete(e.pointerId)
+  if (touchStart && e.pointerId === touchStart.id) {
+    clearTimeout(holdInspect)
+    touchStart = null
+  }
 }
 map.onclick = (e) => {
   if (performance.now() < suppressMapClickUntil) {
@@ -465,62 +486,120 @@ map.onpointerleave = (e) => {
 }
 let holdStepDelay,
   holdStepRepeat,
+  resetPointerStep,
   pointerStepped = false
 function stopHoldStep() {
   clearTimeout(holdStepDelay)
   clearInterval(holdStepRepeat)
+}
+function clearPointerSteppedSoon() {
+  clearTimeout(resetPointerStep)
+  resetPointerStep = setTimeout(() => {
+    pointerStepped = false
+  }, 0)
+}
+function stepBlocked() {
+  return (
+    s.town ||
+    s.end ||
+    document.querySelector('dialog[open]') ||
+    s.foes.some((f) => distance(s.pos, f.pos) <= 1)
+  )
 }
 $('directions').addEventListener('pointerdown', (e) => {
   const btn = e.target.closest('[data-step]')
   if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return
   e.preventDefault()
   stopHoldStep()
+  clearTimeout(resetPointerStep)
   pointerStepped = true
   const step = Number(btn.dataset.step)
+  const turn = s.turn,
+    hp = s.hp,
+    depth = s.depth,
+    wasBranch = !!s.branch
   play(step)
+  if (
+    s.turn === turn ||
+    s.hp < hp ||
+    s.depth !== depth ||
+    wasBranch !== !!s.branch ||
+    stepBlocked()
+  )
+    return
   holdStepDelay = setTimeout(() => {
     holdStepRepeat = setInterval(() => {
-      if (
-        s.town ||
-        s.end ||
-        document.querySelector('dialog[open]') ||
-        s.foes.some((f) => distance(s.pos, f.pos) <= 1)
-      ) {
+      if (stepBlocked()) {
         stopHoldStep()
         return
       }
-      const hp = s.hp,
-        depth = s.depth
+      const prevTurn = s.turn,
+        prevHp = s.hp,
+        prevDepth = s.depth,
+        prevBranch = !!s.branch
       play(step)
-      if (s.hp < hp || s.depth !== depth || s.town || s.end) stopHoldStep()
+      if (
+        s.turn === prevTurn ||
+        s.hp < prevHp ||
+        s.depth !== prevDepth ||
+        prevBranch !== !!s.branch ||
+        stepBlocked()
+      )
+        stopHoldStep()
     }, 135)
   }, 280)
 })
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
   $('directions').addEventListener(ev, () => {
     stopHoldStep()
-    if (ev !== 'pointerup') pointerStepped = false
+    if (ev === 'pointerup') clearPointerSteppedSoon()
+    else pointerStepped = false
   })
 for (const ev of ['pointerup', 'pointercancel', 'blur'])
-  window.addEventListener(ev, () => {
+  window.addEventListener(ev, (e) => {
+    if (ev === 'blur') activePointers.clear()
+    else activePointers.delete(e.pointerId)
     stopHoldStep()
-    if (ev !== 'pointerup') pointerStepped = false
+    if (ev === 'pointerup') clearPointerSteppedSoon()
+    else pointerStepped = false
   })
-for (const dlg of document.querySelectorAll('dialog'))
-  dlg.addEventListener('click', (e) => {
-    if (e.target !== dlg || (e.clientX === 0 && e.clientY === 0)) return
+for (const dlg of document.querySelectorAll('dialog')) {
+  let backdropDown = false
+  const outside = (e) => {
     const r = dlg.getBoundingClientRect()
-    if (
+    return (
       e.clientX < r.left ||
       e.clientX > r.right ||
       e.clientY < r.top ||
       e.clientY > r.bottom
     )
-      dlg.close()
+  }
+  dlg.addEventListener('pointerdown', (e) => {
+    backdropDown = e.target === dlg && outside(e)
   })
+  dlg.addEventListener('pointercancel', () => {
+    backdropDown = false
+  })
+  dlg.addEventListener('click', (e) => {
+    const startedOutside = backdropDown
+    backdropDown = false
+    if (
+      !startedOutside ||
+      e.target !== dlg ||
+      (e.clientX === 0 && e.clientY === 0)
+    )
+      return
+    if (outside(e)) dlg.close()
+  })
+}
 document.addEventListener('click', (e) => {
   if (e.target.id === 'jumpStats') {
-    $('stats').scrollIntoView({ behavior: 'smooth', block: 'center' })
+    $('stats').scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'auto'
+        : 'smooth',
+      block: 'center',
+    })
     return
   }
   if (e.target.dataset.tab) {
@@ -540,6 +619,7 @@ document.addEventListener('click', (e) => {
   }
   if (e.target.dataset.step) {
     if (pointerStepped) {
+      clearTimeout(resetPointerStep)
       pointerStepped = false
       return
     }
@@ -547,14 +627,17 @@ document.addEventListener('click', (e) => {
   }
   const b = e.target.closest('[data-action]')
   if (!b) return
-  const focus = b.matches(':focus-visible')
+  const focus = b.matches(':focus-visible'),
+    hostId = b.parentElement?.id
   play(b.dataset.action)
-  if (focus)
-    (
-      document.querySelector(
-        '[data-action="' + b.dataset.action + '"]:enabled',
-      ) || map
+  if (focus) {
+    const sel = '[data-action="' + b.dataset.action + '"]:enabled'
+    ;(
+      (hostId && document.getElementById(hostId)?.querySelector(sel)) ||
+      document.querySelector(sel) ||
+      map
     ).focus({ preventScroll: true })
+  }
 })
 const dialog = document.querySelector('dialog')
 $('help').onclick = () => {

@@ -1296,9 +1296,19 @@ textarea {
   }
 }
 
+@media (max-width: 370px) {
+  #life:not(.reading) h2 {
+    clear: both;
+    padding-top: 4px;
+  }
+}
+
 @media (max-height: 500px) and (pointer: coarse) {
   #viewport.zoomed {
     aspect-ratio: auto;
     height: 44dvh;
+  }
+  #viewport.zoomed #map {
+    width: 135%;
   }
 }
