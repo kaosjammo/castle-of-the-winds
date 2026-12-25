@@ -1,7 +1,7 @@
 import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=5.4'
 import { living } from './coast.js?v=5.4'
-import { coast, unlocked, endings } from './story.mjs?v=5.4'
+import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
 import { panels } from './panels.js?v=5.4'
 import {
   init,
@@ -11,7 +11,6 @@ import {
   capacity,
   distance,
 } from './adventure.mjs?v=5.4'
-import { magic } from './codex.mjs?v=5.4'
 import { bundle } from './saves.mjs?v=5.4'
 import { saves } from './save-panel.js?v=5.4'
 import {
@@ -453,52 +452,33 @@ document.addEventListener('keydown', (e) => {
 })
 $('journal').onclick = () => {
   clearTimeout(timer)
-  $('pages').innerHTML =
-    '<h2>' +
-    floors[s.depth] +
-    '</h2><p>' +
-    objective(s) +
-    '. ' +
-    rumours[s.depth] +
-    '</p><h3>Rescues</h3>' +
-    missing
-      .map(
-        (name, i) =>
-          '<small>' +
-          name +
-          ' · ' +
-          (s.rescues.includes(i)
-            ? 'Safe'
-            : s.depth > 4 * i + 1
-              ? 'Lost'
-              : floors[4 * i + 1]) +
-          '</small>',
-      )
-      .join('') +
-    '<h3>Spellbook</h3>' +
-    spells
-      .map(
-        ([name, cost, help], i) =>
-          '<p>' +
-          name +
-          ' · ' +
-          cost +
-          ' MP<small>' +
-          help +
-          ' ' +
-          (s.known.includes(name)
-            ? s.hotbar.includes(name)
-              ? 'Key ' + ((s.hotbar.indexOf(name) + 1) % 10)
-              : 'Learnt · Prepare in Adventure'
-            : 'Available from ' +
-              towns[magic[name]?.tier ?? Math.floor((i - 4) / 2)] +
-              '.') +
-          '</small></p>',
-      )
-      .join('') +
-    '<small>Campaign seed ' +
-    s.world +
-    '</small>'
+  const { tracking } = coast(s)
+  const pages = $('pages')
+  pages.replaceChildren()
+  function entry(tag, text) {
+    const row = document.createElement(tag)
+    row.textContent = text
+    pages.append(row)
+  }
+  entry('h2', s.custom ? 'Custom trial' : floors[s.depth])
+  entry('p', objective(s))
+  if (!s.custom) {
+    if (!s.end && !s.branch) entry('p', rumours[s.depth])
+    if (tracking != null && !s.end) {
+      entry('h3', 'Tracked favour · ' + people[tracking].name)
+      entry('p', task(s, tracking).goal)
+    }
+    entry('h3', 'Rescues · ' + s.rescues.length + ' / ' + missing.length)
+    missing.forEach((name, i) => {
+      const location = s.rescues.includes(i)
+        ? 'Safe'
+        : s.end
+          ? 'Lost'
+          : floors[4 * i + 1]
+      entry('p', name + ' · ' + location)
+    })
+  }
+  entry('small', 'Campaign seed ' + s.world)
   $('book').showModal()
 }
 

@@ -1,5 +1,5 @@
 const prefix = 'last-beacon-static-'
-const version = prefix + '5.4'
+const version = prefix + '5.5'
 const assets = [
   './',
   'errands.mjs?v=5.4',
@@ -20,7 +20,7 @@ const assets = [
   'lens.mp3',
   'index.html',
   'style.css?v=5.4',
-  'ui.js?v=5.4',
+  'ui.js?v=5.5',
   'game.mjs?v=5.4',
   'adventure.mjs?v=5.4',
   'codex.mjs?v=5.4',
