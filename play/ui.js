@@ -1,9 +1,11 @@
 import { journal } from './journal.mjs?v=6'
 import { task } from './errands.mjs?v=5.4'
-import { score } from './score.js?v=5.4'
-import { living } from './coast.js?v=6'
+import { score } from './score.js?v=6.3'
+import { living } from './coast.js?v=6.3'
 import { coast, unlocked, endings } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=6.2'
+import { panels } from './panels.js?v=6.3'
+import { creation } from './creation.js?v=6.3'
+import { portraits, portraitPos } from './portraits.mjs?v=6.3'
 import {
   init,
   view,
@@ -11,9 +13,9 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=5.4'
-import { bundle } from './saves.mjs?v=6'
-import { saves } from './save-panel.js?v=6'
+} from './adventure.mjs?v=6.3'
+import { bundle } from './saves.mjs?v=6.3'
+import { saves } from './save-panel.js?v=6.3'
 import {
   fresh,
   enter,
@@ -31,7 +33,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=5.4'
+} from './game.mjs?v=6.3'
 import {
   width,
   height,
@@ -42,14 +44,15 @@ import {
   objective,
   rumours,
 } from './world.mjs?v=5.4'
-import { draw, ready, sprite, impact, motion } from './render.js?v=5.4'
+import { draw, ready, impact, motion } from './render.js?v=6.3'
 import {
   drawMinimap,
   minimapSnapshot,
   minimapCellFromPoint,
   viewportFraction,
   isDisguisedMimic,
-} from './minimap.mjs?v=6.1'
+} from './minimap.mjs?v=6.3'
+
 const $ = (id) => document.getElementById(id),
   map = $('map'),
   ctx = map.getContext('2d'),
@@ -57,8 +60,15 @@ const $ = (id) => document.getElementById(id),
   mctx = minimap.getContext('2d')
 const key = 'last-beacon-v4',
   minimapKey = 'last-beacon-minimap'
+const escapeHtml = (str) =>
+  String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
 let s = fresh(),
-  timer
+  timer,
+  assetsReady = false
 try {
   const saved = JSON.parse(
     localStorage.getItem(key) ?? localStorage.getItem('last-beacon-v3'),
@@ -67,8 +77,9 @@ try {
 } catch {}
 init(s)
 see(s)
-const button = (a, label, help = '', disabled = false) =>
-  `<button data-action="${a}" title="${help}" ${disabled ? 'disabled' : ''}>${label}</button>`
+
+const button = (a, label, help = '', disabled = false, cls = '') =>
+  `<button data-action="${a}" title="${help}" ${cls ? `class="${cls}"` : ''} ${disabled ? 'disabled' : ''}>${label}</button>`
 const bonus = (name) =>
   s.relics[name]?.known === false
     ? 'May bind on wear'
@@ -78,7 +89,8 @@ const bonus = (name) =>
       item(s, name)[1] +
       (s.relics[name]?.cursed ? ' · −2 armour' : '')
 function bar(title, value, max, colour) {
-  return `<div class="bar"><i style="--colour:${colour};width:${(100 * value) / max}%"></i><span>${title} &nbsp; ${value} / ${max}</span></div>`
+  const pct = max > 0 ? Math.max(0, Math.min(100, (100 * value) / max)) : 0
+  return `<div class="bar"><i style="--colour:${colour};width:${pct}%"></i><span><em>${title}</em><strong>${value} / ${max}</strong></span></div>`
 }
 function hint() {
   if (s.end) return s.end
@@ -109,6 +121,7 @@ function icon(name) {
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
+
 const compactScreen = () =>
   matchMedia('(max-width: 620px), (pointer: coarse)').matches
 let closeView = compactScreen(),
@@ -120,12 +133,12 @@ try {
 } catch {}
 function viewportBox() {
   if (!closeView) return null
-  const view = $('viewport')
+  const viewEl = $('viewport')
   return viewportFraction(
-    view.scrollLeft,
-    view.scrollTop,
-    view.clientWidth,
-    view.clientHeight,
+    viewEl.scrollLeft,
+    viewEl.scrollTop,
+    viewEl.clientWidth,
+    viewEl.clientHeight,
     map.clientWidth,
     map.clientHeight,
   )
@@ -156,29 +169,29 @@ function renderMinimap() {
     drawMinimap(mctx, s, {
       hover: minimapHover,
       viewport: viewportBox(),
-      snapshot: snap,
     })
 }
 function toggleMinimap() {
   minimapOpen = !minimapOpen
-  minimapHover = -1
   try {
     localStorage.setItem(minimapKey, minimapOpen ? 'open' : 'closed')
   } catch {}
   renderMinimap()
 }
 $('minimapToggle').onclick = toggleMinimap
+
 function centre() {
-  const view = $('viewport')
-  view.classList.toggle('zoomed', closeView)
+  const viewEl = $('viewport')
+  viewEl.classList.toggle('zoomed', closeView)
   $('zoom').textContent = closeView ? 'Full' : 'Zoom'
   $('zoom').setAttribute('aria-pressed', String(closeView))
   if (closeView) {
-    view.scrollLeft =
-      (((s.pos % width) + 0.5) * map.clientWidth) / width - view.clientWidth / 2
-    view.scrollTop =
+    viewEl.scrollLeft =
+      (((s.pos % width) + 0.5) * map.clientWidth) / width -
+      viewEl.clientWidth / 2
+    viewEl.scrollTop =
       ((Math.floor(s.pos / width) + 0.5) * map.clientHeight) / height -
-      view.clientHeight / 2
+      viewEl.clientHeight / 2
   }
   if (!s.town && !s.end) renderMinimap()
 }
@@ -198,14 +211,54 @@ window.addEventListener('resize', () => {
   if (!manualZoom) closeView = compactScreen()
   centre()
 })
+
+const music = score(() => s)
+const openCoast = living(
+  () => s,
+  render,
+  () => clearTimeout(timer),
+  current,
+  music,
+)
+const creator = creation(
+  () => s,
+  play,
+  render,
+  () => $('manage').click(),
+  () => music.toggle(),
+  music,
+  () => {
+    ;(
+      document.querySelector('#hub [data-action="Depart"]') || $('coast')
+    )?.focus({ preventScroll: true })
+  },
+)
+
+function persist() {
+  try {
+    localStorage.setItem(key, JSON.stringify(s))
+    $('save').textContent = 'Saved on this device'
+  } catch {
+    $('save').textContent = 'Saving unavailable'
+  }
+}
+
 function render() {
   init(s)
   const life = coast(s)
   life.arrivals ??= {}
   life.arrivals[s.depth] ??= life.day
   music.update()
-  $('coast').textContent = unlocked(s) ? 'Story ◆' : 'Living Coast'
-  $('coast').classList.toggle('pending', unlocked(s))
+  creator.sync()
+  const storyReady = unlocked(s)
+  $('coast').textContent = storyReady ? 'Story ◆' : 'Living Coast'
+  $('coast').classList.toggle('has-story', storyReady)
+  $('coast').classList.toggle('pending', storyReady)
+  const region = chapter(s)
+  const realmEl = $('realm')
+  if (realmEl) {
+    realmEl.textContent = `${towns[region]} · Chapter ${region + 1}`
+  }
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
   $('hub').hidden = !s.town && !s.end
@@ -213,82 +266,93 @@ function render() {
     minimapHover = -1
     renderMinimap()
     hub()
-  } else {
+  } else if (assetsReady) {
     draw(ctx, s)
     centre()
+  } else {
+    renderMinimap()
   }
   $('location').textContent = s.town
-    ? ['The lost crew', 'False stars', 'The last crossing'][chapter(s)]
-    : s.depth + 1 + ' / 12 · ' + floors[s.depth]
-  $('goal').textContent = s.town
-    ? 'Chapter ' + (chapter(s) + 1) + ' of 3'
-    : objective(s)
+    ? ['The Lost Crew', 'False Stars', 'The Last Crossing'][region]
+    : `Floor ${s.depth + 1} / 12 · ${floors[s.depth]}`
+  $('goal').textContent = s.town ? `Chapter ${region + 1} of 3` : objective(s)
   $('wallet').innerHTML =
-    '<b>' +
-    s.gold +
-    ' gold</b><span>' +
-    s.kills +
-    ' slain · ' +
-    s.known.length +
-    ' spells</span>'
+    `<div class="purse-metrics"><span class="coin-chip"><b>${s.gold}</b> gold</span><span>${s.kills} slain</span><span>${s.known.length} spells</span></div>`
   $('returnTown').hidden = s.town || !!s.end
   if (s.branch)
     $('location').textContent = [
       'The Shipwreck',
       'Silent Abbey',
       'Dragon Ruins',
-    ][chapter(s)]
+    ][region]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
   $('inspect').classList.remove('pinned')
   $('travelVitals').innerHTML =
-    bar('Health', s.hp, v.HP, '#922d20') +
-    bar('Mana', s.mp, v.MP, '#264f83') +
+    bar('HP', s.hp, v.HP, '#a83226') +
+    bar('MP', s.mp, v.MP, '#275d94') +
     (s.points
       ? `<button id="jumpStats" type="button" title="Spend attribute points">+${s.points} pts</button>`
       : '')
   $('inspect').textContent = hint()
+  const p = portraits[s.portrait] ?? portraits[0]
   $('hero').innerHTML =
-    `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
-  sprite($('portrait').getContext('2d'), 28 + s.portrait, 0, 0, 156, 184)
-  $('profile').textContent =
-    s.role +
-    ' · ' +
-    s.background +
-    ' · ' +
-    s.mode +
-    (s.injury ? ' · Injured' : '') +
-    (s.wear >= 40 ? ' · Worn weapon' : '')
-  $('load').textContent = 'Load ' + mass(s) + ' / ' + capacity(s)
+    `<div class="hero-avatar" role="img" aria-label="${escapeHtml(p.name)}, ${escapeHtml(p.title)}" style="background-position:${portraitPos(p.id)}"></div>` +
+    `<div class="vitals"><div class="hero-title-row"><h2>${escapeHtml(s.name)}</h2><span class="lv-badge">Lv ${s.level}</span></div>${bar('HP', s.hp, v.HP, '#a83226')}${bar('MP', s.mp, v.MP, '#275d94')}${bar('XP', s.xp, 15 * s.level, '#9e7d34')}</div>`
+  const statuses = [
+    s.role,
+    s.background,
+    s.mode,
+    s.injury ? 'Injured' : '',
+    s.wear >= 40 ? 'Worn weapon' : '',
+  ].filter(Boolean)
+  $('profile').innerHTML =
+    `<span class="profile-tags">${statuses.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</span>` +
+    (!s.started && s.town && !s.end && !s.custom && !s.cycle
+      ? '<button type="button" class="btn-edit-hero" data-edit-hero>Edit hero</button>'
+      : '')
+  const loadMass = mass(s)
+  const loadCap = capacity(s)
+  const loadPct = Math.min(
+    100,
+    Math.round((loadMass * 100) / Math.max(1, loadCap)),
+  )
+  const overloaded = loadMass > loadCap
+  $('load').innerHTML =
+    `<div class="load-meta ${overloaded ? 'overloaded' : ''}"><span>Carry load</span><strong>${loadMass} / ${loadCap}${overloaded ? ' · Heavy' : ''}</strong></div><div class="load-track"><i style="width:${loadPct}%"></i></div>`
   $('stats').innerHTML =
     (s.points
-      ? `<div class="wide">${s.points} attribute points available</div>`
+      ? `<div class="wide points-banner">${s.points} attribute point${s.points === 1 ? '' : 's'} available</div>`
       : '') +
     attrs
       .map(
         (name, i) =>
-          `<div class="flex">${name} <b>${v[name]}</b>${s.points ? button(name, '+', ['Attack', 'Spell power and mana', 'Maximum health', 'Critical hit chance'][i]) : ''}</div>`,
+          `<div class="stat-tile"><span class="stat-name">${name.slice(0, 3)}</span><b>${v[name]}</b>${s.points ? button(name, '+', ['Attack', 'Spell power and mana', 'Maximum health', 'Critical hit chance'][i], false, 'stat-up') : ''}</div>`,
       )
       .join('') +
-    `<small class="wide">Attack ${v.Attack} &nbsp; · &nbsp; Armour ${v.Armour} &nbsp; · &nbsp; Critical ${v.crit}%</small>`
+    `<div class="wide combat-readout"><span><small>ATK</small><b>${v.Attack}</b></span><span><small>ARM</small><b>${v.Armour}</b></span><span><small>CRIT</small><b>${v.crit}%</b></span></div>`
   $('gear').innerHTML = Object.entries(s.gear)
-    .map(([slot, name]) =>
-      button(
+    .map(([slot, name]) => {
+      const cursed = name && s.relics[name]?.cursed
+      return button(
         slot,
-        `${name ? icon(name) : ''}<small>${slot}</small><b>${name ? label(s, name) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
+        `${name ? icon(name) : ''}<small class="slot-label">${slot}</small><b>${name ? escapeHtml(label(s, name)) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
         name ? 'Remove ' + label(s, name) : '',
         !name,
-      ),
-    )
+        `slot-btn ${name ? 'filled' : 'empty'}${cursed ? ' cursed' : ''}`,
+      )
+    })
     .join('')
   $('pack').innerHTML =
     s.pack
-      .map((name) =>
-        button(
+      .map((name) => {
+        const cursed = s.relics[name]?.cursed && s.relics[name]?.known
+        return button(
           name,
           icon(name) +
-            label(s, name) +
-            '<small>' +
+            '<b>' +
+            escapeHtml(label(s, name)) +
+            '</b><small>' +
             item(s, name)[0] +
             ' · ' +
             bonus(name) +
@@ -296,9 +360,11 @@ function render() {
           s.relics[name]?.known === false
             ? 'Equip at risk of a binding curse'
             : 'Equip ' + label(s, name),
-        ),
-      )
-      .join('') || '<small>Empty</small>'
+          false,
+          `slot-btn filled${cursed ? ' cursed' : ''}`,
+        )
+      })
+      .join('') || '<small class="empty-pack">Backpack empty</small>'
   $('actions').innerHTML =
     '<div class="castbar">' +
     s.hotbar
@@ -306,36 +372,51 @@ function render() {
       .map(([name, cost, help]) =>
         button(
           name,
-          name +
-            '<small>' +
-            '<kbd>' +
-            ((s.hotbar.indexOf(name) + 1) % 10) +
-            '</kbd> ' +
-            cost +
-            ' MP</small>',
+          `<kbd>${(s.hotbar.indexOf(name) + 1) % 10}</kbd><strong>${name}</strong><small>${cost} MP</small>`,
           help,
           s.mp < cost,
+          'act-btn act-spell',
         ),
       )
       .join('') +
     '</div><div class="utility">' +
     button(
       'Flask',
-      'Flask × ' + s.flasks + '<small>+18 HP</small>',
+      `<strong>Flask ×${s.flasks}</strong><small>+18 HP</small>`,
       'Heal',
       !s.flasks || s.hp === v.HP,
+      'act-btn act-item',
     ) +
     button(
       'Tonic',
-      'Tonic × ' + s.tonics + '<small>+12 MP</small>',
+      `<strong>Tonic ×${s.tonics}</strong><small>+12 MP</small>`,
       'Restore mana',
       !s.tonics || s.mp === v.MP,
+      'act-btn act-item',
     ) +
-    button('Wait', 'Wait<small>+1 MP</small>', 'Space') +
-    button('Search', 'Search<small>4 steps</small>') +
+    button(
+      'Wait',
+      '<kbd>Spc</kbd><strong>Wait</strong><small>+1 MP</small>',
+      'Space',
+      false,
+      'act-btn act-util',
+    ) +
+    button(
+      'Search',
+      '<strong>Search</strong><small>4 steps</small>',
+      'Reveal secrets & clues',
+      false,
+      'act-btn act-util',
+    ) +
     s.belt
       .map((id, i) =>
-        button('Quick:' + i, label(s, id) + '<small>Belt</small>'),
+        button(
+          'Quick:' + i,
+          `<strong>${escapeHtml(label(s, id))}</strong><small>Belt</small>`,
+          'Swap from belt',
+          false,
+          'act-btn act-belt',
+        ),
       )
       .join('') +
     '</div>'
@@ -361,14 +442,6 @@ function render() {
   $('log').scrollTop = 0
   persist()
 }
-function persist() {
-  try {
-    localStorage.setItem(key, JSON.stringify(s))
-    $('save').textContent = 'Saved on this device'
-  } catch {
-    $('save').textContent = 'Saving unavailable'
-  }
-}
 function play(a) {
   clearTimeout(timer)
   const turn = s.turn
@@ -393,7 +466,7 @@ function play(a) {
     tab = 'Inn'
     checkpoint()
   }
-  if (a === 'Depart' && s.turn === 0) checkpoint()
+  if ((a === 'Depart' || a === 'Create') && s.turn === 0) checkpoint()
   render()
   if (wasTown !== s.town || s.end) window.scrollTo(0, 0)
   if (
@@ -403,12 +476,14 @@ function play(a) {
   )
     openCoast()
   if (
+    assetsReady &&
     s.turn !== turn &&
     spells.some(([name]) => a === name) &&
     !matchMedia('(prefers-reduced-motion: reduce)').matches
   ) {
     impact(ctx, s, a, points)
   } else if (
+    assetsReady &&
     s.turn !== turn &&
     !s.town &&
     !s.end &&
@@ -448,7 +523,12 @@ function walk(goal) {
 }
 function cell(e, el = map) {
   const r = el.getBoundingClientRect()
-  return minimapCellFromPoint(e.clientX - r.left, e.clientY - r.top, r.width, r.height)
+  return minimapCellFromPoint(
+    e.clientX - r.left,
+    e.clientY - r.top,
+    r.width,
+    r.height,
+  )
 }
 function describe(i) {
   if (i < 0) return hint()
@@ -705,8 +785,18 @@ for (const dlg of document.querySelectorAll('dialog')) {
     if (outside(e)) dlg.close()
   })
 }
+
 document.addEventListener('click', (e) => {
-  if (e.target.matches('[data-story]')) return openCoast()
+  if (e.target.closest('[data-edit-hero]')) {
+    if (!s.started && !s.end && !s.custom && !s.cycle) {
+      s.created = false
+      render()
+      window.scrollTo(0, 0)
+      creator.focus()
+    }
+    return
+  }
+  if (e.target.closest('[data-story]')) return openCoast()
   if (e.target.id === 'jumpStats') {
     $('stats').scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -716,8 +806,9 @@ document.addEventListener('click', (e) => {
     })
     return
   }
-  if (e.target.dataset.tab) {
-    tab = e.target.dataset.tab
+  const tabBtn = e.target.closest('[data-tab]')
+  if (tabBtn) {
+    tab = tabBtn.dataset.tab
     hub()
     return
   }
@@ -731,12 +822,13 @@ document.addEventListener('click', (e) => {
     newGame()
     return
   }
-  if (e.target.dataset.step) {
+  const stepBtn = e.target.closest('[data-step]')
+  if (stepBtn) {
     if (e.detail !== 0 && performance.now() < suppressStepClickUntil) {
       suppressStepClickUntil = 0
       return
     }
-    return play(Number(e.target.dataset.step))
+    return play(Number(stepBtn.dataset.step))
   }
   const b = e.target.closest('[data-action]')
   if (!b) return
@@ -776,6 +868,7 @@ const keys = {
 }
 document.addEventListener('keydown', (e) => {
   if (
+    document.body.classList.contains('is-creating') ||
     s.town ||
     s.end ||
     document.querySelector('dialog[open]') ||
@@ -806,14 +899,6 @@ $('journal').onclick = () => {
   openJournal()
 }
 
-const music = score(() => s)
-const openCoast = living(
-  () => s,
-  render,
-  () => clearTimeout(timer),
-  current,
-  music,
-)
 function current() {
   let cp = null
   try {
@@ -830,6 +915,7 @@ saves(
     clearTimeout(timer)
     localStorage.setItem(key + '-checkpoint', JSON.stringify(data.checkpoint))
     s = init(data.state)
+    s.created = true
     see(s)
     tab = 'Inn'
     render()
@@ -874,19 +960,24 @@ function newGame(action = '', draft = '') {
         .filter(Boolean)
         .map((id) => last.relics[id]?.name ?? id),
     })
-  if (action === 'Daily') s.daily = date
+  if (action === 'Daily') {
+    s.daily = date
+    s.created = true
+  }
   if (!s.daily && s.history.some((h) => !h.alive && h.depth === 0)) {
     enter(s, 0)
     s.town = true
   }
   if (action === 'Trial') {
     s.custom = draft
+    s.created = true
     s.relics = {}
     enter(s, 0)
     s.town = true
   }
   if (action === 'Plus') {
     s.cycle = last.cycle + 1
+    s.created = true
     s.base = { ...last.base }
     s.known = [...last.known]
     s.hotbar = [...last.hotbar]
@@ -897,6 +988,7 @@ function newGame(action = '', draft = '') {
   }
   checkpoint()
   render()
+  if (!s.created) creator.focus()
 }
 function hub() {
   const region = chapter(s)
@@ -907,7 +999,7 @@ function hub() {
     region * 50 +
     '%"><h2>' +
     towns[region] +
-    (s.rep[region] >= 5 ? ' · Rebuilt' : '') +
+    (s.rep[region] >= 5 ? ' <span class="rebuilt-badge">Rebuilt</span>' : '') +
     '</h2></div>'
   if (s.end) {
     const life = coast(s)
@@ -918,7 +1010,7 @@ function hub() {
     } catch {}
     $('hub').innerHTML =
       art +
-      '<article><h2>' +
+      '<article class="end-card"><h2>' +
       (s.hp && !s.custom
         ? (endings[life.ending]?.[1] ?? 'The lens awaits')
         : objective(s)) +
@@ -929,22 +1021,24 @@ function hub() {
           : (endings[life.ending]?.[2] ??
             'Open Story to decide the fate of both shores.')
         : 'The tide takes another warden.') +
-      '</p><p>Level ' +
+      '</p><div class="end-stats"><span>Level ' +
       s.level +
-      ' · ' +
+      '</span><span>' +
       s.kills +
-      ' slain · ' +
+      ' slain</span><span>' +
       s.rescues.length +
-      ' of 3 rescued · ' +
+      ' / 3 rescued</span><span>' +
       s.turn +
-      ' turns · Seed ' +
+      ' turns</span><span>Seed ' +
       s.world +
-      '</p>' +
-      (retry ? '<button id="retry">Retry floor</button> ' : '') +
-      (unlocked(s)
-        ? '<button data-story>Decide the fate of the coast →</button>'
+      '</span></div><div class="end-actions">' +
+      (retry
+        ? '<button id="retry" class="btn-primary">Retry floor</button>'
         : '') +
-      '<button id="again">New campaign</button></article>'
+      (unlocked(s)
+        ? '<button data-story class="btn-primary">Decide the fate of the coast →</button>'
+        : '') +
+      '<button id="again">New campaign</button></div></article>'
     return
   }
   const choose = !s.started
@@ -956,9 +1050,9 @@ function hub() {
             name +
             '" aria-pressed="' +
             (s.role === name) +
-            '">' +
+            '"><strong>' +
             name +
-            '<small>' +
+            '</strong><small>' +
             help +
             '</small></button>',
         )
@@ -972,10 +1066,11 @@ function hub() {
     return button(
       'Buy:' + id,
       (items[id] ? icon(id) : '') +
-        id +
-        ' · ' +
+        '<div class="offer-top"><strong>' +
+        escapeHtml(id) +
+        '</strong><span class="price-tag">' +
         cost +
-        'g<small>' +
+        'g</span></div><small>' +
         (spell
           ? spell[1] + ' MP · ' + spell[2]
           : items[id]
@@ -986,6 +1081,7 @@ function hub() {
         '</small>',
       'Buy ' + id,
       s.gold < cost,
+      'offer-card',
     )
   }
   let content = ''
@@ -993,21 +1089,17 @@ function hub() {
     content =
       button(
         'Rest',
-        s.rested && !s.furniture.includes('Hearth')
-          ? 'Rest · 8g'
-          : 'Rest · Free',
+        `<div class="offer-top"><strong>Rest at the Inn</strong><span class="price-tag">${s.rested && !s.furniture.includes('Hearth') ? '8g' : 'Free'}</span></div><small>Restore full health, mana and injuries</small>`,
         'Restore health and mana',
         s.rested && !s.furniture.includes('Hearth') && s.gold < 8,
+        'offer-card',
       ) +
       button(
         'Bounty',
-        s.bounty < 0
-          ? 'Bounty paid'
-          : s.bounty >= 8
-            ? 'Collect bounty · 35g'
-            : 'Bounty · ' + s.bounty + '/8 slain · 35g',
+        `<div class="offer-top"><strong>Region Bounty</strong><span class="price-tag">${s.bounty < 0 ? 'Paid' : '35g'}</span></div><small>${s.bounty < 0 ? 'Bounty collected for this region' : s.bounty >= 8 ? 'Collect bounty · 8/8 slain' : `${s.bounty} / 8 monsters slain`}</small>`,
         'Slay eight monsters in this region',
         s.bounty < 8,
+        'offer-card',
       )
   if (tab === 'Merchant')
     content = offers
@@ -1020,10 +1112,22 @@ function hub() {
         .map((id) =>
           button(
             'Sell:' + id,
-            icon(id) + 'Sell ' + label(s, id) + ' · ' + price(s, id) + 'g',
+            icon(id) +
+              '<div class="offer-top"><strong>Sell ' +
+              escapeHtml(label(s, id)) +
+              '</strong><span class="price-tag">+' +
+              price(s, id) +
+              'g</span></div><small>' +
+              item(s, id)[0] +
+              ' · ' +
+              bonus(id) +
+              '</small>',
+            'Sell ' + label(s, id),
+            false,
+            'offer-card',
           ),
         )
-        .join('') || 'Your pack is empty.'
+        .join('') || '<p class="empty-msg">Your backpack is empty.</p>'
   if (tab === 'Sage')
     content =
       s.pack
@@ -1031,9 +1135,12 @@ function hub() {
         .map((id) =>
           button(
             'Identify:' + id,
-            'Identify ' + label(s, id) + ' · 4g',
+            '<div class="offer-top"><strong>Identify ' +
+              escapeHtml(label(s, id)) +
+              '</strong><span class="price-tag">4g</span></div><small>Reveal true stats and any curse</small>',
             'Reveal item and curse',
             s.gold < 4,
+            'offer-card',
           ),
         )
         .join('') +
@@ -1041,23 +1148,24 @@ function hub() {
           .filter(([id]) => spells.some(([n]) => n === id))
           .map(buy)
           .join('') ||
-      'All available spells learnt. Bring sealed items here for identification.'
+      '<p class="empty-msg">All available spells learnt. Bring sealed items here for identification.</p>'
   if (tab === 'Shrine')
     content =
       button(
         'Shrine',
-        'Lift curses · 12g',
+        `<div class="offer-top"><strong>Lift Curses</strong><span class="price-tag">12g</span></div><small>${bound(s).length} known curse${bound(s).length === 1 ? '' : 's'} · frees bound slots</small>`,
         'Cleanse all known curses',
         !bound(s).length || s.gold < 12,
+        'offer-card',
       ) +
-      '<p>' +
-      bound(s).length +
-      ' known curses. Cursed gear binds to its slot and costs two armour.</p>'
+      '<p class="empty-msg">Cursed gear binds to its slot and costs two armour until cleansed.</p>'
   $('hub').innerHTML =
     art +
-    '<article><p>' +
-    (s.daily ? 'Daily challenge · ' + s.daily + ' · ' : '') +
-    (s.cycle ? 'New Game +' + s.cycle + ' · ' : '') +
+    '<article class="town-body"><p class="town-lore">' +
+    (s.daily
+      ? '<span class="mode-tag">Daily ' + escapeHtml(s.daily) + '</span> '
+      : '') +
+    (s.cycle ? '<span class="mode-tag">NG+' + s.cycle + '</span> ' : '') +
     (s.custom
       ? 'Custom trial. Collect the ember and reach the stairs.'
       : unlocked(s)
@@ -1068,7 +1176,12 @@ function hub() {
     '</p>' +
     choose +
     '<div class="departure">' +
-    (unlocked(s) ? '<button data-story>Read the story</button>' : '') +
+    (unlocked(s)
+      ? '<button type="button" class="btn-story-cta" data-story>Open Story ◆</button>'
+      : '') +
+    (!s.started && !s.custom && !s.cycle
+      ? '<button type="button" class="btn-subtle" data-edit-hero>Character creation</button>'
+      : '') +
     button(
       'Depart',
       s.custom
@@ -1076,10 +1189,13 @@ function hub() {
         : s.branch
           ? 'Resume branch →'
           : 'Enter ' + floors[s.depth] + ' →',
+      '',
+      false,
+      'btn-depart',
     ) +
-    '</div><h3>Town services · ' +
+    '</div><div class="quarters-head"><h3>Town services</h3><span class="coin-chip"><b>' +
     s.gold +
-    ' gold</h3><nav>' +
+    '</b> gold</span></div><nav class="quarter-tabs">' +
     tabs
       .map(
         (t) =>
@@ -1109,10 +1225,17 @@ $('pack').ondrop = (e) => {
   const slot = e.dataTransfer.getData('text/plain')
   if (Object.hasOwn(s.gear, slot)) play(slot)
 }
+render()
 try {
   await ready
-  render()
+  assetsReady = true
+  if (!s.town && !s.end) {
+    draw(ctx, s)
+    centre()
+  }
 } catch (error) {
+  document.body.classList.remove('is-creating')
+  $('creator').hidden = true
   $('hub').hidden = false
   $('hub').textContent =
     'The campaign could not load. Refresh to retry, or choose New game to reset your save.'

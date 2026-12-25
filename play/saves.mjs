@@ -1,6 +1,7 @@
 import { people, scenes, endings } from './story.mjs?v=5.4'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=5.4'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=6.3'
 import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=5.4'
+import { portraitCount } from './portraits.mjs?v=6.3'
 
 const limit = 2000000
 const safe = (ok) => {
@@ -133,6 +134,7 @@ export function validate(s) {
   )
   safe(['Smith', 'Sailor', 'Herbalist'].includes(s.background))
   safe(typeof s.started === 'boolean' && typeof s.town === 'boolean')
+  safe(s.created === undefined || typeof s.created === 'boolean')
   for (const n of [
     'cycle',
     'fish',
@@ -201,7 +203,11 @@ export function validate(s) {
       s.hotbar.length <= 10 &&
       s.hotbar.every((id) => s.known.includes(id)),
   )
-  safe(Number.isInteger(s.portrait) && s.portrait >= 0 && s.portrait < 4)
+  safe(
+    Number.isInteger(s.portrait) &&
+      s.portrait >= 0 &&
+      s.portrait < portraitCount,
+  )
   for (const field of [
     'talents',
     'furniture',

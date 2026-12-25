@@ -1,5 +1,5 @@
 import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
-import { item, label, spells, monsters, fresh } from './game.mjs?v=5.4'
+import { item, label, spells, monsters, fresh } from './game.mjs?v=6.3'
 import {
   magic,
   perks,
@@ -7,7 +7,8 @@ import {
   backgrounds,
   schoolNames,
 } from './codex.mjs?v=5.4'
-import { mass, capacity } from './adventure.mjs?v=5.4'
+import { mass, capacity } from './adventure.mjs?v=6.3'
+import { portraits, portraitPos } from './portraits.mjs?v=6.3'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',
@@ -24,7 +25,6 @@ const btn = (a, text, disabled = false) =>
 const line = (title, content) =>
   '<h3>' + title + '</h3><div class="options">' + content + '</div>'
 const say = (s, text) => s.log.unshift(text)
-const portraits = ['Mariner', 'Oracle', 'Hunter', 'Knight']
 const stories = [
   [
     'Edda',
@@ -52,14 +52,17 @@ export function character(s) {
         line(
           'Portrait',
           portraits
-            .map((id, i) =>
+            .map((p) =>
               btn(
-                'Portrait:' + i,
-                '<i class="face" style="background-position:' +
-                  (i * 100) / 3 +
-                  '% 100%"></i>' +
-                  id,
-                s.portrait === i,
+                'Portrait:' + p.id,
+                '<i class="face portrait-mini" style="background-position:' +
+                  portraitPos(p.id) +
+                  '"></i>' +
+                  p.name +
+                  '<small>' +
+                  p.gender +
+                  '</small>',
+                s.portrait === p.id,
               ),
             )
             .join(''),
