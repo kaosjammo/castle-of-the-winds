@@ -478,7 +478,7 @@ function challenges(s) {
     })
       .map(([k, v]) => '<option value="' + k + '">' + v + '</option>')
       .join('') +
-    '</select><div id="editor"></div><textarea rows="3" id="layout" aria-label="Shared dungeon"></textarea>' +
+    '</select><div class="editor-wrap"><div id="editor"></div></div><textarea rows="3" id="layout" aria-label="Shared dungeon"></textarea>' +
     btn('MapCopy', 'Copy map') +
     btn('MapLoad', 'Read map') +
     btn('Trial', 'Play trial')
@@ -554,8 +554,9 @@ export function panels(get, play, render, pause, restart) {
       ][tabs.indexOf(section)](s)
     $('feedback').textContent = s.log[0] || ''
     if (section === 'Bags') {
+      const coarse = matchMedia('(pointer: coarse)').matches
       for (const row of $('detail').querySelectorAll('[data-id]')) {
-        if (!s.pack.includes(row.dataset.id)) continue
+        if (coarse || !s.pack.includes(row.dataset.id)) continue
         row.draggable = true
         row.ondragstart = (e) =>
           e.dataTransfer.setData('text/plain', row.dataset.id)

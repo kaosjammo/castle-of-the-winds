@@ -2,7 +2,7 @@ import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=5.4'
 import { living } from './coast.js?v=5.6'
 import { coast, unlocked, endings, people } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=5.4'
+import { panels } from './panels.js?v=5.7'
 import {
   init,
   view,
@@ -71,31 +71,43 @@ function bar(title, value, max, colour) {
   return `<div class="bar"><i style="--colour:${colour};width:${(100 * value) / max}%"></i><span>${title} &nbsp; ${value} / ${max}</span></div>`
 }
 function hint() {
-  return (
-    s.end ||
-    [
-      s.stone ? 'Stone skin ' + s.stone : '',
-      s.poison ? 'Poison ' + s.poison : '',
-      s.ward ? 'Ward ' + s.ward : '',
-      s.effects.hide ? 'Hidden ' + s.effects.hide : '',
-      s.effects.summon ? 'Summon ' + s.effects.summon : '',
-      (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
-        'Walk into enemies to attack. Step onto loot to collect it.',
-    ]
-      .filter(Boolean)
-      .join(' · ')
-  )
+  if (s.end) return s.end
+  const nearby = s.foes.find((f) => distance(s.pos, f.pos) === 1)
+  return [
+    nearby
+      ? (nearby.ghost ? 'Echo of ' + nearby.ghost : monsters[nearby.type][0]) +
+        ' · ' +
+        nearby.hp +
+        ' HP · ' +
+        monsters[nearby.type][4]
+      : '',
+    s.stone ? 'Stone skin ' + s.stone : '',
+    s.poison ? 'Poison ' + s.poison : '',
+    s.ward ? 'Ward ' + s.ward : '',
+    s.effects.hide ? 'Hidden ' + s.effects.hide : '',
+    s.effects.summon ? 'Summon ' + s.effects.summon : '',
+    (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
+      (nearby
+        ? ''
+        : 'Walk into enemies to attack. Step onto loot to collect it.'),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 function icon(name) {
   if (s.relics[name]?.known === false) return '<i class="sealed">?</i>'
   const id = item(s, name)[3]
   return `<i class="icon" style="background-position:${((id % 4) * 100) / 3}% ${(Math.floor(id / 4) * 100) / 3}%"></i>`
 }
-let closeView = false
+const compactScreen = () =>
+  matchMedia('(max-width: 620px), (pointer: coarse)').matches
+let closeView = compactScreen(),
+  manualZoom = false
 function centre() {
   const view = $('viewport')
   view.classList.toggle('zoomed', closeView)
   $('zoom').textContent = closeView ? 'Full' : 'Zoom'
+  $('zoom').setAttribute('aria-pressed', String(closeView))
   if (closeView) {
     view.scrollLeft =
       (((s.pos % width) + 0.5) * map.clientWidth) / width - view.clientWidth / 2
@@ -105,10 +117,14 @@ function centre() {
   }
 }
 $('zoom').onclick = () => {
+  manualZoom = true
   closeView = !closeView
   centre()
 }
-window.addEventListener('resize', centre)
+window.addEventListener('resize', () => {
+  if (!manualZoom) closeView = compactScreen()
+  centre()
+})
 function render() {
   init(s)
   coast(s)
@@ -145,7 +161,15 @@ function render() {
     ][chapter(s)]
   if (s.custom) $('location').textContent = 'Custom trial'
   $('turn').textContent = 'Turn ' + s.turn
+  $('inspect').classList.remove('pinned')
   $('inspect').textContent = hint()
+  $('hud').innerHTML =
+    bar('HP', s.hp, v.HP, '#922d20') +
+    bar('MP', s.mp, v.MP, '#264f83') +
+    (s.points
+      ? `<button id="jumpStats" type="button" title="Spend attribute points">+${s.points} pts</button>`
+      : '') +
+    (!s.town && !s.end ? button('Town', 'Town', 'Visit town') : '')
   $('hero').innerHTML =
     `<canvas id="portrait" width="156" height="184"></canvas><div class="vitals"><h2>${s.name} · Lv ${s.level}</h2>${bar('Health', s.hp, v.HP, '#922d20')}${bar('Mana', s.mp, v.MP, '#264f83')}${bar('XP', s.xp, 15 * s.level, '#716137')}</div>`
   sprite($('portrait').getContext('2d'), 28 + s.portrait, 0, 0, 156, 184)
@@ -233,8 +257,9 @@ function render() {
         button('Quick:' + i, label(s, id) + '<small>Belt</small>'),
       )
       .join('')
+  const coarse = matchMedia('(pointer: coarse)').matches
   for (const b of document.querySelectorAll('#gear button,#pack button')) {
-    b.draggable = !b.disabled
+    b.draggable = !coarse && !b.disabled
     b.ondragstart = (e) =>
       e.dataTransfer.setData('text/plain', b.dataset.action)
     b.ondragover = (e) => e.preventDefault()
@@ -342,27 +367,19 @@ function cell(e) {
     width * Math.floor(((e.clientY - r.top) * height) / r.height)
   )
 }
-map.onclick = (e) => walk(cell(e))
-map.onpointermove = (e) => {
-  const i = cell(e),
-    f = s.foes.find((f) => f.pos === i)
-  if (!view(s).has(i)) {
-    $('inspect').textContent = s.seen.includes(i)
-      ? 'Previously explored'
-      : 'Unexplored'
-    return
-  }
+function describe(i) {
+  const f = s.foes.find((f) => f.pos === i)
+  if (!view(s).has(i))
+    return s.seen.includes(i) ? 'Previously explored' : 'Unexplored'
   if (
     f &&
     monsters[f.type][1] === 20 &&
     !f.mark &&
     !s.effects.sight &&
     distance(s.pos, i) > 1
-  ) {
-    $('inspect').textContent = 'Chest'
-    return
-  }
-  $('inspect').textContent =
+  )
+    return 'Chest'
+  return (
     s.end ||
     (f
       ? (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]) +
@@ -379,9 +396,133 @@ map.onpointermove = (e) => {
           : s.map[i] === '>'
             ? 'Stairs'
             : hint()))
+  )
 }
-map.onpointerleave = () => ($('inspect').textContent = hint())
+let holdInspect,
+  touchStart = null,
+  suppressMapClickUntil = 0
+map.oncontextmenu = (e) => {
+  if (touchStart || performance.now() < suppressMapClickUntil)
+    e.preventDefault()
+}
+map.onpointerdown = (e) => {
+  if (e.pointerType === 'mouse') return
+  suppressMapClickUntil = 0
+  clearTimeout(holdInspect)
+  const startCell = cell(e)
+  touchStart = { x: e.clientX, y: e.clientY, cell: startCell, inspected: false }
+  holdInspect = setTimeout(() => {
+    if (!touchStart) return
+    touchStart.inspected = true
+    suppressMapClickUntil = performance.now() + 500
+    $('inspect').textContent = describe(startCell)
+    $('inspect').classList.add('pinned')
+  }, 360)
+}
+map.onpointermove = (e) => {
+  if (e.pointerType === 'mouse') {
+    $('inspect').classList.remove('pinned')
+    $('inspect').textContent = describe(cell(e))
+    return
+  }
+  if (
+    touchStart &&
+    Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 14
+  )
+    clearTimeout(holdInspect)
+}
+map.onpointerup = (e) => {
+  clearTimeout(holdInspect)
+  if (e.pointerType === 'mouse' || !touchStart) return
+  const start = touchStart
+  touchStart = null
+  if (start.inspected) {
+    suppressMapClickUntil = performance.now() + 450
+    return
+  }
+  const dx = e.clientX - start.x,
+    dy = e.clientY - start.y
+  if (Math.hypot(dx, dy) >= 32) {
+    suppressMapClickUntil = performance.now() + 450
+    const step =
+      Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : -1) : dy > 0 ? width : -width
+    play(step)
+  }
+}
+map.onpointercancel = () => {
+  clearTimeout(holdInspect)
+  touchStart = null
+}
+map.onclick = (e) => {
+  if (performance.now() < suppressMapClickUntil) {
+    suppressMapClickUntil = 0
+    return
+  }
+  walk(cell(e))
+}
+map.onpointerleave = (e) => {
+  if (e.pointerType === 'mouse') $('inspect').textContent = hint()
+}
+let holdStepDelay,
+  holdStepRepeat,
+  pointerStepped = false
+function stopHoldStep() {
+  clearTimeout(holdStepDelay)
+  clearInterval(holdStepRepeat)
+}
+$('directions').addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('[data-step]')
+  if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return
+  e.preventDefault()
+  stopHoldStep()
+  pointerStepped = true
+  const step = Number(btn.dataset.step)
+  play(step)
+  holdStepDelay = setTimeout(() => {
+    holdStepRepeat = setInterval(() => {
+      if (
+        s.town ||
+        s.end ||
+        document.querySelector('dialog[open]') ||
+        s.foes.some((f) => distance(s.pos, f.pos) <= 1)
+      ) {
+        stopHoldStep()
+        return
+      }
+      const hp = s.hp,
+        depth = s.depth
+      play(step)
+      if (s.hp < hp || s.depth !== depth || s.town || s.end) stopHoldStep()
+    }, 135)
+  }, 280)
+})
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
+  $('directions').addEventListener(ev, () => {
+    stopHoldStep()
+    if (ev !== 'pointerup') pointerStepped = false
+  })
+for (const ev of ['pointerup', 'pointercancel', 'blur'])
+  window.addEventListener(ev, () => {
+    stopHoldStep()
+    if (ev !== 'pointerup') pointerStepped = false
+  })
+for (const dlg of document.querySelectorAll('dialog'))
+  dlg.addEventListener('click', (e) => {
+    if (e.target !== dlg || (e.clientX === 0 && e.clientY === 0)) return
+    const r = dlg.getBoundingClientRect()
+    if (
+      e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom
+    )
+      dlg.close()
+  })
 document.addEventListener('click', (e) => {
+  if (e.target.id === 'jumpStats') {
+    $('stats').scrollIntoView({ behavior: 'smooth', block: 'center' })
+    return
+  }
   if (e.target.dataset.tab) {
     tab = e.target.dataset.tab
     hub()
@@ -397,7 +538,13 @@ document.addEventListener('click', (e) => {
     newGame()
     return
   }
-  if (e.target.dataset.step) return play(Number(e.target.dataset.step))
+  if (e.target.dataset.step) {
+    if (pointerStepped) {
+      pointerStepped = false
+      return
+    }
+    return play(Number(e.target.dataset.step))
+  }
   const b = e.target.closest('[data-action]')
   if (!b) return
   const focus = b.matches(':focus-visible')

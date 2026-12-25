@@ -71,12 +71,23 @@ button {
   border: 1px solid #60523d;
   box-shadow: inset 0 0 0 1px #14120f;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+a,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 button:hover:enabled,
 button:focus-visible {
   color: #ffda8a;
   border-color: var(--gold);
   background: #393123;
+}
+button:active:enabled {
+  background: #463a28;
+  border-color: var(--gold);
 }
 button:disabled {
   opacity: 0.58;
@@ -114,13 +125,23 @@ small,
   width: 100%;
   cursor: crosshair;
   border-block: 1px solid var(--edge);
-  touch-action: manipulation;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#hud {
+  display: none;
 }
 #inspect {
   padding: 6px 10px;
   background: #0e0d0a;
   color: #d0bc94;
   min-height: 31px;
+}
+#inspect.pinned {
+  color: #ffe2a3;
+  background: #1d1810;
 }
 #actions {
   display: grid;
@@ -234,6 +255,23 @@ dialog {
   max-width: min(470px, 94vw);
   color: var(--text);
   font-size: 17px;
+  overscroll-behavior: contain;
+}
+.dlg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #161511;
+  padding: 12px 0 8px;
+  margin: -12px 0 8px;
+  border-bottom: 1px solid #3c3224;
+}
+.dlg-head .close {
+  float: none;
 }
 dialog::backdrop {
   background: #000b;
@@ -485,7 +523,7 @@ select {
   border: 1px solid var(--edge);
   background: #0b0b0a;
   color: var(--text);
-  font: 15px system-ui;
+  font: 16px system-ui;
 }
 textarea {
   width: 100%;
@@ -625,19 +663,21 @@ textarea {
   background: #120f09eb;
   color: #ffe4b3;
   transform: translate(-50%, -50%);
-  padding: 4px 6px;
+  padding: 5px 8px;
+  min-height: 36px;
+  white-space: nowrap;
   font-size: clamp(12px, 2vw, 16px);
 }
 .land button:nth-child(1) {
-  left: 16%;
-  top: 73%;
+  left: 20%;
+  top: 74%;
 }
 .land button:nth-child(2) {
   left: 50%;
   top: 26%;
 }
 .land button:nth-child(3) {
-  left: 83%;
+  left: 79%;
   top: 48%;
 }
 .land button:nth-child(4) {
@@ -645,8 +685,8 @@ textarea {
   top: 48%;
 }
 .land button:nth-child(5) {
-  left: 77%;
-  top: 86%;
+  left: 75%;
+  top: 84%;
 }
 .land button:nth-child(5)[data-do='Branch'] {
   border-color: gold;
@@ -1055,5 +1095,210 @@ textarea {
   #life .passage p {
     line-height: 1.36;
     margin-bottom: 14px;
+  }
+}
+
+.editor-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 12px 0;
+}
+.editor-wrap #editor {
+  margin: 0;
+}
+
+@media (max-width: 940px), (pointer: coarse) {
+  body {
+    background-attachment: scroll;
+  }
+}
+
+@media (max-width: 940px) {
+  #hud {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: #12110d;
+    border-top: 1px solid #3a3124;
+  }
+  #hud .bar {
+    flex: 1;
+    margin: 0;
+    min-width: 0;
+    font: 12px/22px system-ui;
+  }
+  #hud button {
+    flex: none;
+    padding: 4px 10px;
+    min-height: 36px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #hud #jumpStats {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+}
+
+@media (max-width: 620px), (pointer: coarse) {
+  main {
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(4px, env(safe-area-inset-right))
+      max(12px, env(safe-area-inset-bottom))
+      max(4px, env(safe-area-inset-left));
+  }
+  #viewport.zoomed {
+    width: 100%;
+    aspect-ratio: 1.48;
+  }
+  #directions button {
+    min-height: 48px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #directions #zoom {
+    font-size: 14px;
+  }
+  #actions button {
+    min-height: 46px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stats button {
+    width: 42px;
+    height: 42px;
+  }
+  nav button {
+    min-height: 40px;
+  }
+  #detail .bagrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .bagrow button {
+    min-height: 40px;
+    padding: 6px 10px;
+    margin-left: 0;
+    font-size: 14px;
+  }
+  #slots button,
+  footer button,
+  #wallet button,
+  #detail .options > button {
+    min-height: 40px;
+  }
+  #saves,
+  #adventure,
+  #book,
+  dialog {
+    padding: 14px;
+    max-height: 92dvh;
+  }
+  #saves,
+  #adventure {
+    padding-top: 0;
+  }
+  #saves .dlg-head,
+  #adventure .dlg-head {
+    margin: 0 0 8px;
+    padding: 12px 0 8px;
+  }
+  #life {
+    max-height: 92dvh;
+  }
+  #life:not(.reading) {
+    padding: 12px;
+  }
+  #life:not(.reading) button {
+    min-height: 40px;
+    padding: 7px 9px;
+  }
+  #life:not(.reading) .close {
+    min-height: 40px;
+  }
+  #life:not(.reading) #listenScore {
+    float: right;
+    margin-right: 6px;
+  }
+  #life .streets button {
+    min-height: 44px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  .editor-wrap {
+    border: 1px solid #3c3224;
+  }
+  #editor {
+    grid-template-columns: repeat(23, minmax(24px, 1fr));
+    min-width: 552px;
+  }
+  #editor button {
+    min-height: 24px;
+    font-size: 13px;
+  }
+  #book form > button,
+  dialog:not([id]) form > button {
+    min-height: 44px;
+    width: 100%;
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 620px) {
+  header {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  header h1 {
+    grid-column: 1 / -1;
+    font-size: 20px;
+    margin: 0 0 2px;
+  }
+  header button {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  header #reset {
+    color: var(--muted);
+  }
+  #log {
+    height: 62px;
+  }
+}
+
+@media (max-height: 700px) and (max-width: 620px) {
+  #viewport.zoomed {
+    aspect-ratio: auto;
+    height: 31dvh;
+  }
+  #directions {
+    padding-top: 4px;
+  }
+  #directions button {
+    min-height: 44px;
+  }
+  #actions {
+    padding: 5px;
+  }
+  #actions button {
+    min-height: 44px;
+  }
+  #log {
+    height: 48px;
+    padding: 5px 10px;
+  }
+}
+
+@media (max-height: 500px) and (pointer: coarse) {
+  #viewport.zoomed {
+    aspect-ratio: auto;
+    height: 44dvh;
   }
 }
