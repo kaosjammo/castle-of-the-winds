@@ -236,7 +236,7 @@ export function controller(state, play, stopWalking) {
       const shortcut = {
         Menu: 'tools',
         View: 'journal',
-        ...(root ? { X: 'coast', Y: 'manage' } : {}),
+        ...(root && !drawer() ? { X: 'coast', Y: 'manage' } : {}),
       }[key]
       if (shortcut) return byId(shortcut).click()
     }
