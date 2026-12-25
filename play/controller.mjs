@@ -1,3 +1,4 @@
+import { typeText } from './prompts.mjs?v=6.5'
 import { width } from './world.mjs?v=5.4'
 
 const keys = 'A B X Y LB RB LT RT View Menu L3 R3 Up Down Left Right'.split(' ')
@@ -77,7 +78,9 @@ export function controller(state, play, stopWalking) {
   const ribbon = document.createElement('div')
   ribbon.id = 'padHints'
   const byId = (id) => document.getElementById(id)
-  const dialog = () => document.querySelector('dialog[open]')
+  const dialog = () =>
+    document.querySelector('.pad-prompt[open]') ||
+    document.querySelector('dialog[open]')
   const creating = () => document.body.classList.contains('is-creating')
   let browsing = false,
     selected = 0,
@@ -124,13 +127,20 @@ export function controller(state, play, stopWalking) {
       const items = options(root)
       const previous = focus
       const sameAction = (el) =>
-        ['action', 'tab', 'section', 'life', 'do', 'create'].some(
+        ['action', 'tab', 'section', 'life', 'do', 'create', 'cell'].some(
           (attr) =>
             previous?.dataset[attr] &&
             previous.dataset[attr] === el.dataset[attr],
         )
       highlight(
-        (!changed && items.find(sameAction)) ||
+        (changed &&
+          items.find(
+            (el) =>
+              el === document.activeElement &&
+              !el.matches('.close') &&
+              (previous?.closest('.pad-prompt') || root.matches('.pad-prompt')),
+          )) ||
+          (!changed && items.find(sameAction)) ||
           (browsing &&
             !dialog() &&
             items.find((el) => el.matches('#pack button, #gear button'))) ||
@@ -158,33 +168,51 @@ export function controller(state, play, stopWalking) {
         spell.querySelector('small').textContent +
         (spell.disabled ? ' (low mana)' : '')
       : 'Cast'
-    const hints = root
-      ? [
-          ['✚', 'Move'],
-          ['A', 'Select'],
-          ['LB RB', 'Cycle'],
-          ['R', 'Scroll'],
-          ...(focus?.matches('select') ? [['← →', 'Change']] : []),
-          ...(dialog() || browsing ? [['B', 'Back']] : []),
-          ...(!dialog() && !creating()
+    const hints =
+      root?.id === 'padKeys'
+        ? [
+            ['A', 'Type'],
+            ['X', 'Erase'],
+            ['Y', 'Space'],
+            ['LB', 'Shift'],
+            ['Menu', 'Done'],
+            ['B', 'Cancel'],
+          ]
+        : focus?.matches('[data-cell]')
+          ? [
+              ['✚', 'Move'],
+              ['A', 'Paint'],
+              ['LT RT', byId('paint').selectedOptions[0].text],
+              ['LB RB', 'Leave grid'],
+              ['B', 'Back'],
+            ]
+          : root
             ? [
-                ['X', 'Story'],
-                ['Y', 'Saves'],
+                ['✚', 'Move'],
+                ['A', focus?.matches('textarea, input') ? 'Write' : 'Select'],
+                ['LB RB', 'Cycle'],
+                ['R', 'Scroll'],
+                ...(focus?.matches('select') ? [['← →', 'Change']] : []),
+                ...(dialog() || browsing ? [['B', 'Back']] : []),
+                ...(!dialog() && !creating()
+                  ? [
+                      ['X', 'Story'],
+                      ['Y', 'Saves'],
+                    ]
+                  : []),
               ]
-            : []),
-        ]
-      : [
-          ['✚', 'Move'],
-          ['A', 'Wait'],
-          ['X', 'Search'],
-          ['Y', 'Flask'],
-          ['LT', 'Tonic'],
-          ['LB RB', 'Spell'],
-          ['RT', cast],
-          ['B', 'Browse'],
-          ['View', 'Journal'],
-          ['Menu', 'Adventure'],
-        ]
+            : [
+                ['✚', 'Move'],
+                ['A', 'Wait'],
+                ['X', 'Search'],
+                ['Y', 'Flask'],
+                ['LT', 'Tonic'],
+                ['LB RB', 'Spell'],
+                ['RT', cast],
+                ['B', 'Browse'],
+                ['View', 'Journal'],
+                ['Menu', 'Adventure'],
+              ]
     const label = JSON.stringify(hints)
     if (label === lastHints) return
     lastHints = label
@@ -216,11 +244,41 @@ export function controller(state, play, stopWalking) {
     }
     if (root) {
       if (!focus) return
+      if (root.id === 'padKeys') {
+        const command = { X: 'erase', Y: 'space', LB: 'shift', Menu: 'done' }[
+          key
+        ]
+        if (command)
+          return root.querySelector('[data-key="' + command + '"]').click()
+      }
+      if (
+        key === 'A' &&
+        focus.matches('textarea, input[type=text], input:not([type])')
+      )
+        return typeText(focus)
+      if (focus.matches('[data-cell]')) {
+        if (key === 'LB') return highlight(byId('paint'))
+        if (key === 'RB') return highlight(byId('layout'))
+        if (key === 'LT' || key === 'RT') {
+          const brush = byId('paint')
+          brush.selectedIndex =
+            (brush.selectedIndex + brush.length + (key === 'LT' ? -1 : 1)) %
+            brush.length
+          return
+        }
+      }
       if (focus.matches('select') && ['Left', 'Right'].includes(key)) {
         focus.selectedIndex =
           (focus.selectedIndex + steps[key] + focus.length) % focus.length
         focus.dispatchEvent(new Event('change', { bubbles: true }))
+      } else if (key === 'A' && focus.matches('select')) {
+        focus.selectedIndex = (focus.selectedIndex + 1) % focus.length
+        focus.dispatchEvent(new Event('change', { bubbles: true }))
       } else if (key === 'A') focus.click()
+      else if (focus.id === 'paint' && (key === 'RB' || key === 'Down'))
+        highlight(
+          byId('editor').querySelector('[data-cell="' + (width + 1) + '"]'),
+        )
       else if (key in steps || key === 'LB' || key === 'RB')
         highlight(neighbour(options(root), focus, key))
       return

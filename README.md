@@ -10,7 +10,10 @@ Open the game in a browser with a standard gamepad. For Steam Input, use the **G
 
 - **Dungeon** — D-pad or left stick moves and attacks once per press. A waits, X searches, Y drinks a flask and LT drinks a tonic. LB and RB choose a prepared spell, RT casts it. L3 toggles the minimap and R3 visits town.
 - **Shortcuts** — Menu opens Adventure, View opens the journal and B switches between walking and browsing the interface. In town, X opens Story and Y opens Saves.
-- **Menus** — D-pad or left stick moves the highlight, A selects and B goes back. LB and RB cycle through controls. Use left and right to change a dropdown and the right stick to scroll. Use a keyboard or Steam’s on-screen keyboard for writing. Browser prompts, file pickers and painting custom maps may need a pointer or trackpad.
+- **Menus** — D-pad or left stick moves the highlight, A selects and B goes back. LB and RB cycle through controls. Use left and right to change a dropdown and the right stick to scroll.
+- **Writing** — Press A on a name, note or code field. Choose letters with the D-pad and A. LB shifts case, X erases, Y adds a space, Menu accepts and B discards the edit.
+- **Saves** — Use named saves or choose Get restore code. The in-game clipboard holds the most recently copied save or map code until you reload. Select Paste code on the in-game keyboard to insert it. File transfers through the operating system remain available with a pointer.
+- **Map editor** — In Adventure → Challenges, highlight the brush and press RB to enter the grid. Move with the D-pad, change brushes with LT and RT, and paint with A. LB returns to the brush and RB jumps to the map code.
 
 ## The Living Coast
 

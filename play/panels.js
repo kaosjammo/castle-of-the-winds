@@ -1,3 +1,4 @@
+import { ask, rememberCode } from './prompts.mjs?v=6.5'
 import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=5.4'
 import { item, label, spells, monsters, fresh } from './game.mjs?v=6.3'
 import {
@@ -631,6 +632,12 @@ export function panels(get, play, render, pause, restart) {
     const previous = s.log[0] ?? ''
     const [action] = a.split(':')
     if (action === 'MapCopy') {
+      rememberCode($('layout').value)
+      if (document.body.classList.contains('using-pad')) {
+        $('feedback').textContent =
+          'Map ready. Choose Paste code in the dungeon field.'
+        return
+      }
       $('layout').select()
       try {
         await navigator.clipboard.writeText($('layout').value)
@@ -655,8 +662,8 @@ export function panels(get, play, render, pause, restart) {
       if (action === 'Trial' && !checkMap(draft))
         return ($('feedback').textContent =
           'Finish a connected map with one entrance, ember and exit.')
-      if (confirm('Keep a recovery save and start a new expedition?')) {
-        restart(action, draft)
+      if (await ask('Keep a recovery save and start a new expedition?')) {
+        await restart(action, draft)
         dlg.close()
       }
       return

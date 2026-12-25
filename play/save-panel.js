@@ -1,3 +1,4 @@
+import { ask, rememberCode } from './prompts.mjs?v=6.5'
 import { people, calendar, seasons } from './story.mjs?v=5.4'
 import { backup, decode, code } from './saves.mjs?v=6.3'
 import { saveLocation } from './saves.mjs?v=6.3'
@@ -40,6 +41,7 @@ export function saves(current, replace, pause) {
   function control(title, fn) {
     const b = document.createElement('button')
     b.textContent = title
+    if (title === 'Download') b.dataset.download = ''
     b.onclick = task(fn)
     return b
   }
@@ -57,6 +59,11 @@ export function saves(current, replace, pause) {
   async function copy(data) {
     $('transfer').open = true
     area.value = await code(data)
+    rememberCode(area.value)
+    if (document.body.classList.contains('using-pad')) {
+      status.textContent = 'Code ready. Choose Paste code in the restore field.'
+      return
+    }
     area.focus()
     area.select()
     try {
@@ -69,11 +76,11 @@ export function saves(current, replace, pause) {
   async function restore(input) {
     const data = await decode(input)
     if (
-      !confirm(
+      !(await ask(
         'Load ' +
           summary(data.state) +
           '? Your current game will be kept as a recovery save.',
-      )
+      ))
     )
       return
     add('Before restore', current())
@@ -101,8 +108,8 @@ export function saves(current, replace, pause) {
         control('Load', async () => restore(await backup(entry.data))),
         control('Download', () => download(entry.data)),
         control('Code', () => copy(entry.data)),
-        control('Delete', () => {
-          if (confirm('Delete this named save?')) {
+        control('Delete', async () => {
+          if (await ask('Delete this named save?')) {
             write(read().filter((x) => x.when !== entry.when))
             list()
           }

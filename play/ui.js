@@ -1,10 +1,11 @@
-import { controller } from './controller.mjs?v=6.4'
+import { ask } from './prompts.mjs?v=6.5'
+import { controller } from './controller.mjs?v=6.5'
 import { journal } from './journal.mjs?v=6'
 import { task } from './errands.mjs?v=5.4'
 import { score } from './score.js?v=6.3'
-import { living } from './coast.js?v=6.3'
+import { living } from './coast.js?v=6.5'
 import { coast, unlocked, endings } from './story.mjs?v=5.4'
-import { panels } from './panels.js?v=6.3'
+import { panels } from './panels.js?v=6.5'
 import { creation } from './creation.js?v=6.3'
 import { portraits, portraitPos } from './portraits.mjs?v=6.3'
 import {
@@ -16,7 +17,7 @@ import {
   distance,
 } from './adventure.mjs?v=6.3'
 import { bundle } from './saves.mjs?v=6.3'
-import { saves } from './save-panel.js?v=6.3'
+import { saves } from './save-panel.js?v=6.5'
 import {
   fresh,
   enter,
@@ -753,8 +754,7 @@ for (const ev of ['pointerup', 'pointercancel', 'blur'])
     if (e.pointerId === activeStepPointer) {
       stopHoldStep()
       activeStepPointer = null
-      if (ev === 'pointerup')
-        suppressStepClickUntil = performance.now() + 450
+      if (ev === 'pointerup') suppressStepClickUntil = performance.now() + 450
     }
   })
 for (const dlg of document.querySelectorAll('dialog')) {
@@ -850,9 +850,9 @@ $('help').onclick = () => {
   clearTimeout(timer)
   dialog.showModal()
 }
-$('reset').onclick = () => {
+$('reset').onclick = async () => {
   clearTimeout(timer)
-  if (s.end || confirm('Archive this expedition and start a new one?')) {
+  if (s.end || (await ask('Archive this expedition and start a new one?'))) {
     newGame()
   }
 }
@@ -930,7 +930,7 @@ function checkpoint() {
     localStorage.setItem(key + '-checkpoint', JSON.stringify(s))
   } catch {}
 }
-function newGame(action = '', draft = '') {
+async function newGame(action = '', draft = '') {
   const last = s
   if (last) {
     try {
@@ -943,7 +943,9 @@ function newGame(action = '', draft = '') {
       })
       localStorage.setItem(k, JSON.stringify(list))
     } catch {
-      if (!confirm('Storage unavailable. Continue without a recovery save?'))
+      if (
+        !(await ask('Storage unavailable. Continue without a recovery save?'))
+      )
         return
     }
   }
@@ -1227,7 +1229,11 @@ $('pack').ondrop = (e) => {
   if (Object.hasOwn(s.gear, slot)) play(slot)
 }
 render()
-controller(() => s, play, () => clearTimeout(timer))
+controller(
+  () => s,
+  play,
+  () => clearTimeout(timer),
+)
 try {
   await ready
   assetsReady = true

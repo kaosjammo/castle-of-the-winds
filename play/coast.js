@@ -1,3 +1,4 @@
+import { ask } from './prompts.mjs?v=6.5'
 import { task, follow } from './errands.mjs?v=5.4'
 import { letters, answer, farewell } from './memories.mjs?v=5.4'
 import { atmosphere } from './cinema.js?v=5.4'
@@ -688,7 +689,7 @@ export function living(get, render, pause, current, music) {
   }
   dlg.onclose = () => music.scene(null)
   $('coast').onclick = open
-  dlg.onclick = (e) => {
+  dlg.onclick = async (e) => {
     const a = e.target.closest('[data-life]')?.dataset.life
     if (!a) return
     const [key, value] = a.split(':'),
@@ -712,7 +713,7 @@ export function living(get, render, pause, current, music) {
         'split',
       ].includes(a)
     ) {
-      if (a === 'split' && !confirm('End this relationship?')) return
+      if (a === 'split' && !(await ask('End this relationship?'))) return
       try {
         const k = 'last-beacon-library-v1',
           list = JSON.parse(localStorage.getItem(k) || '[]')
@@ -731,7 +732,8 @@ export function living(get, render, pause, current, music) {
         })
         localStorage.setItem(k, JSON.stringify(list))
       } catch {
-        if (!confirm('No space for a decision save. Continue anyway?')) return
+        if (!(await ask('No space for a decision save. Continue anyway?')))
+          return
       }
     }
     if (key === 'visitSite') {
