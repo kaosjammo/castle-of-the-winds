@@ -486,17 +486,11 @@ map.onpointerleave = (e) => {
 }
 let holdStepDelay,
   holdStepRepeat,
-  resetPointerStep,
-  pointerStepped = false
+  activeStepPointer = null,
+  suppressStepClickUntil = 0
 function stopHoldStep() {
   clearTimeout(holdStepDelay)
   clearInterval(holdStepRepeat)
-}
-function clearPointerSteppedSoon() {
-  clearTimeout(resetPointerStep)
-  resetPointerStep = setTimeout(() => {
-    pointerStepped = false
-  }, 0)
 }
 function stepBlocked() {
   return (
@@ -511,8 +505,8 @@ $('directions').addEventListener('pointerdown', (e) => {
   if (!btn || (e.pointerType === 'mouse' && e.button !== 0)) return
   e.preventDefault()
   stopHoldStep()
-  clearTimeout(resetPointerStep)
-  pointerStepped = true
+  activeStepPointer = e.pointerId
+  suppressStepClickUntil = performance.now() + 450
   const step = Number(btn.dataset.step)
   const turn = s.turn,
     hp = s.hp,
@@ -549,19 +543,26 @@ $('directions').addEventListener('pointerdown', (e) => {
     }, 135)
   }, 280)
 })
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-  $('directions').addEventListener(ev, () => {
-    stopHoldStep()
-    if (ev === 'pointerup') clearPointerSteppedSoon()
-    else pointerStepped = false
-  })
+$('directions').addEventListener('pointerleave', (e) => {
+  if (e.pointerId === activeStepPointer) stopHoldStep()
+})
 for (const ev of ['pointerup', 'pointercancel', 'blur'])
   window.addEventListener(ev, (e) => {
-    if (ev === 'blur') activePointers.clear()
-    else activePointers.delete(e.pointerId)
-    stopHoldStep()
-    if (ev === 'pointerup') clearPointerSteppedSoon()
-    else pointerStepped = false
+    if (ev === 'blur') {
+      activePointers.clear()
+      clearTimeout(holdInspect)
+      touchStart = null
+      stopHoldStep()
+      activeStepPointer = null
+      return
+    }
+    activePointers.delete(e.pointerId)
+    if (e.pointerId === activeStepPointer) {
+      stopHoldStep()
+      activeStepPointer = null
+      if (ev === 'pointerup')
+        suppressStepClickUntil = performance.now() + 450
+    }
   })
 for (const dlg of document.querySelectorAll('dialog')) {
   let backdropDown = false
@@ -618,9 +619,8 @@ document.addEventListener('click', (e) => {
     return
   }
   if (e.target.dataset.step) {
-    if (pointerStepped) {
-      clearTimeout(resetPointerStep)
-      pointerStepped = false
+    if (e.detail !== 0 && performance.now() < suppressStepClickUntil) {
+      suppressStepClickUntil = 0
       return
     }
     return play(Number(e.target.dataset.step))
