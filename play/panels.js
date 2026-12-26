@@ -39,7 +39,7 @@ const stories = [
   ],
 ]
 function undertowButton(s) {
-  return s.custom || s.daily || s.end ? '' : btn('Undertow', 'The Undertow')
+  return s.custom || s.daily || s.end ? '' : btn('Open:Passage', 'The Undertow')
 }
 export function character(s) {
   return (
@@ -596,7 +596,7 @@ export function panels(get, play, render, pause, restart, openUndertow) {
     const s = get()
     const previous = s.log[0] ?? ''
     const [action] = a.split(':')
-    if (action === 'Undertow') {
+    if (a === 'Open:Passage') {
       dlg.close()
       openUndertow()
       return

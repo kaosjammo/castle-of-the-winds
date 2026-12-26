@@ -164,3 +164,32 @@ test('slot summaries distinguish town, main floor and optional branches', () => 
   act(s, 'Depart')
   assert.equal(saveLocation(s), 'The Salt Vault')
 })
+
+test('Retry and portable saves only accept a living checkpoint on the current route and floor', async () => {
+  const s = fresh(42)
+  act(s, 'Create')
+  const coast = structuredClone(s)
+  act(s, 'Voyage:campaign')
+  const valid = structuredClone(s)
+  assert.equal(bundle(s, valid).checkpoint, valid)
+  for (const cp of [
+    coast,
+    { ...valid, voyage: { ...valid.voyage, kind: 'abyss' } },
+    { ...valid, voyage: { ...valid.voyage, floor: 3 } },
+    { ...valid, voyage: { ...valid.voyage, below: true } },
+    { ...valid, hp: 0 },
+  ])
+    assert.equal(bundle(s, cp).checkpoint, null)
+  const stale = { ...bundle(s), checkpoint: coast }
+  assert.equal((await decode(await code(stale))).checkpoint, null)
+  assert.equal(JSON.parse(await backup(stale)).data.checkpoint, null)
+  const legacy = JSON.stringify(stale)
+  const hash = Buffer.from(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(legacy)),
+  ).toString('hex')
+  const loaded = await decode(JSON.stringify({ data: stale, hash }))
+  assert.equal(loaded.checkpoint, null)
+  assert.deepEqual(loaded.state, s)
+  act(coast, 'Branch')
+  assert.equal(bundle(coast, fresh(42)).checkpoint, null)
+})

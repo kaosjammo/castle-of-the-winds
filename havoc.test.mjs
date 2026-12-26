@@ -316,3 +316,19 @@ test('real Mayhem turns survive code transfer, including a pending surge and rev
   s.visited[1].havoc.barrels = [0]
   assert.throws(() => validate(s), /Invalid/)
 })
+
+test('the first Mayhem floor is prepared once after a shipwreck detour', async () => {
+  const { act, fresh } = await import('./play/game.mjs')
+  const { bundle, code, decode } = await import('./play/saves.mjs')
+  const s = fresh(42)
+  for (const a of ['Mode:Mayhem', 'Create', 'Branch', 'Return', 'Depart'])
+    act(s, a)
+  assert.equal(s.foes.length, 12)
+  assert.ok(s.havoc)
+  const restored = (await decode(await code(bundle(s)))).state
+  const first = restored.havoc
+  restored.town = true
+  act(restored, 'Depart')
+  assert.equal(restored.havoc, first)
+  assert.equal(restored.foes.length, 12)
+})

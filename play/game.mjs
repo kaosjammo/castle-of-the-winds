@@ -250,7 +250,7 @@ export function enter(s, depth) {
     s.corpses = []
   }
   const ghost = s.history.findLast((h) => !h.alive && h.depth === depth)
-  if (ghost && !s.daily && !s.custom) {
+  if (ghost && !s.voyage && !s.daily && !s.custom) {
     const pos = [...s.map].findIndex(
       (c, i) =>
         c === '.' && distance(i, s.pos) > 5 && !s.loot[i] && !s.terrain[i],
@@ -954,7 +954,7 @@ function trade(s, a) {
     return
   }
   if (a === 'Depart') {
-    if (!s.started && s.mode === 'Mayhem') prepare(s)
+    if (!s.havoc && s.mode === 'Mayhem') prepare(s)
     s.created = true
     s.started = true
     s.town = false

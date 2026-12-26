@@ -170,7 +170,9 @@
     grid-column: span 2;
   }
   #actions .act-btn {
-    min-height: 32px;
+    min-height: 34px;
+    padding-block: 1px;
+    gap: 0;
     line-height: 1.1;
     overflow-wrap: anywhere;
   }

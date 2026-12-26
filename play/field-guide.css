@@ -1,5 +1,5 @@
 /* Adventure uses the same paper, brass and slate palette as the HUD. */
-#adventure #detail > [data-do='Undertow'] {
+#adventure #detail > [data-do='Open:Passage'] {
   display: block;
   margin: 10px 0;
   border-color: var(--gold);

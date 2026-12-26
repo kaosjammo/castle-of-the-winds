@@ -299,3 +299,14 @@ test('the ship’s log keeps repeated supply depths separate and preserves coast
   assert.match(s.shipLog[0].title, /Abyss 6 ·/)
   validate(s)
 })
+
+test('coastal ghosts and their heirlooms stay off repeated voyage depths', () => {
+  const s = fresh(42)
+  s.history.push({ alive: false, name: 'Rowan', depth: 0, gear: ['Widowfang'] })
+  act(s, 'Voyage:campaign')
+  for (let i = 1; i <= 14; i++) {
+    assert.equal(s.voyage.floor, i)
+    assert.ok(!s.foes.some((f) => f.inherited || f.ghost))
+    cross(s)
+  }
+})

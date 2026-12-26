@@ -70,6 +70,19 @@ app.whenReady().then(async () => {
   await wait('document.querySelector("#undertowTabs [data-do=Discipline][aria-pressed=true]")')
   await click('#undertowOptions [data-do="Path:Learn:Stormcaller"]')
   await click('#undertowTabs [data-do="Passage"]')
+  // Fail just the checkpoint write. The pre-voyage snapshot and active save
+  // can still fit, so the old coast checkpoint must never be used for Retry.
+  if (!mock) await run(`{
+    const set = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'last-beacon-v4-checkpoint') {
+        Storage.prototype.setItem = set
+        throw new DOMException('Full', 'QuotaExceededError')
+      }
+      return set.call(this, key, value)
+    }
+    void 0
+  }`)
   await click('#undertowOptions [data-do="Voyage:campaign"]')
   await wait('document.querySelector(".pad-prompt[open]")')
   await click('.pad-prompt[open] button:last-of-type')
@@ -81,6 +94,24 @@ app.whenReady().then(async () => {
   await click('#undertowTabs [data-do="Discipline"]')
   await click('#undertowOptions [data-do="Path:Flood"]')
   await wait('document.querySelector("#turn").textContent === "Turn 1"')
+  if (!mock) {
+    assert.match(await run('document.querySelector("#save").textContent'), /only available this session/)
+    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), null)
+    await click('#manage')
+    await click('#copyCode')
+    await wait('document.querySelector("#restoreCode").value.startsWith("LB1-")')
+    const data = await run(`(async () => {
+      const bytes = atob(document.querySelector('#restoreCode').value.slice(4).replaceAll('-', '+').replaceAll('_', '/'))
+      const blob = new Blob([Uint8Array.from(bytes, c => c.charCodeAt(0))])
+      return (await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).json()).data
+    })()`)
+    assert.equal(data.checkpoint.voyage.kind, 'campaign')
+    assert.equal(data.checkpoint.voyage.floor, 1)
+    assert.equal(data.checkpoint.turn, 0)
+    assert.equal(data.state.turn, 1)
+    await run('document.querySelector("#saves").close()')
+    console.log('PASS: storage failure warns, drops the old coast checkpoint and exports a fresh voyage retry point')
+  }
   await capture('pilgrim-sound')
   await click('#journal')
   await wait('document.querySelector("#pages").textContent.includes("Pilgrim Sound")')
@@ -155,6 +186,22 @@ app.whenReady().then(async () => {
   await loaded
   await wait('!document.querySelector("#expedition").hidden')
   assert.equal(await run('JSON.parse(localStorage.getItem("last-beacon-v4")).world'), JSON.parse(saved).world)
+  // Migrate both halves of an old save before comparing their rules.
+  await run(`{
+    for (const suffix of ['', '-checkpoint']) {
+      const value = JSON.parse(localStorage.getItem('last-beacon-v4' + suffix))
+      for (const field of ['mode', 'cycle', 'custom', 'daily']) delete value[field]
+      localStorage.setItem('last-beacon-v3' + suffix, JSON.stringify(value))
+      localStorage.removeItem('last-beacon-v4' + suffix)
+    }
+  }`)
+  const migrated = once(wc, 'did-finish-load')
+  wc.reload()
+  await migrated
+  await wait('localStorage.getItem("last-beacon-v4")')
+  const oldPoint = await run('JSON.parse(localStorage.getItem("last-beacon-v4-checkpoint"))')
+  assert.equal(oldPoint.world, JSON.parse(saved).world)
+  assert.equal(oldPoint.mode, 'Story')
   assert.deepEqual(errors, [])
   console.log('PASS: offline assets, context isolation, creation, Undertow, save, code, editor, dungeon turn and reload')
   app.exit(0)

@@ -141,8 +141,8 @@ function setup(t, s) {
     dlg.onclick({ target: { closest: () => ({ dataset }) } })
   panels(
     () => s,
-    null,
-    null,
+    (a) => act(s, a),
+    () => {},
     () => {},
     null,
     () => {
@@ -162,8 +162,8 @@ function setup(t, s) {
 test('Adventure closes before the Undertow opens and the voyage atlas keeps only local actions', async (t) => {
   const s = fresh(40)
   const { click, nodes } = setup(t, s)
-  assert.match(nodes.detail.innerHTML, /data-do="Undertow"/)
-  await click({ do: 'Undertow' })
+  assert.match(nodes.detail.innerHTML, /data-do="Open:Passage"/)
+  await click({ do: 'Open:Passage' })
   assert.ok(nodes.undertowOpen)
   nodes.tools.onclick()
   await click({ section: 'Atlas' })
@@ -199,4 +199,18 @@ test('controller selections keep their focus, page and independent section filte
   assert.equal(nodes.active, '[data-guide="kind"]')
   await click({ section: 'Magic' })
   assert.match(nodes.detail.innerHTML, /19–24 of/)
+})
+
+test('casting Undertow dispatches the spell without opening Passage', async (t) => {
+  const s = fresh(42)
+  s.known.push('Undertow')
+  act(s, 'Depart')
+  s.foes[0].pos = s.pos + 1
+  const { click, nodes } = setup(t, s)
+  await click({ section: 'Magic' })
+  assert.match(nodes.detail.innerHTML, /data-do="Undertow" [^>]*>Cast/)
+  await click({ do: 'Undertow' })
+  assert.equal(s.turn, 1)
+  assert.equal(nodes.adventure.open, false)
+  assert.ok(!nodes.undertowOpen)
 })

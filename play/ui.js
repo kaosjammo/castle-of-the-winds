@@ -75,14 +75,21 @@ const escapeHtml = (str) =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+let sessionCheckpoint
 let s = fresh(),
   timer,
   assetsReady = false
 try {
-  const saved = JSON.parse(
-    localStorage.getItem(key) ?? localStorage.getItem('last-beacon-v3'),
-  )
+  const active = localStorage.getItem(key)
+  const saved = JSON.parse(active ?? localStorage.getItem('last-beacon-v3'))
   if (saved) s = saved
+  if (saved && active === null) {
+    const old = localStorage.getItem('last-beacon-v3-checkpoint')
+    if (old) {
+      const cp = bundle(init(s), init(JSON.parse(old))).checkpoint
+      if (cp) checkpoint(cp)
+    }
+  }
 } catch {}
 init(s)
 see(s)
@@ -147,7 +154,9 @@ function icon(name) {
 }
 
 const compactScreen = () =>
-  matchMedia('(max-width: 620px), (pointer: coarse), (max-width: 940px) and (max-height: 500px)').matches
+  matchMedia(
+    '(max-width: 620px), (pointer: coarse), (max-width: 940px) and (max-height: 500px)',
+  ).matches
 const drawerScreen = () => matchMedia('(max-width: 940px)').matches
 let closeView = compactScreen(),
   manualZoom = false,
@@ -337,7 +346,9 @@ const creator = creation(
 function persist() {
   try {
     localStorage.setItem(key, JSON.stringify(s))
-    $('save').textContent = 'Saved on this device'
+    $('save').textContent = sessionCheckpoint
+      ? 'Game saved. Retry point only available this session.'
+      : 'Saved on this device'
   } catch {
     $('save').textContent = 'Saving unavailable'
   }
@@ -1032,7 +1043,9 @@ document.addEventListener('click', (e) => {
     return
   }
   if (e.target.id === 'retry') {
-    s = init(current().checkpoint)
+    const cp = current().checkpoint
+    if (!cp || s.hp || s.mode === 'Ironman') return
+    s = init(cp)
     see(s)
     render()
     return
@@ -1144,17 +1157,20 @@ function current() {
   let cp = null
   try {
     cp = JSON.parse(
-      localStorage.getItem(key + '-checkpoint') ??
-        localStorage.getItem('last-beacon-v3-checkpoint'),
+      sessionCheckpoint ?? localStorage.getItem(key + '-checkpoint'),
     )
-  } catch {}
-  return bundle(s, cp?.world === s.world ? init(cp) : null)
+    if (cp) init(cp)
+  } catch {
+    cp = null
+  }
+  return bundle(s, cp)
 }
 const snapshot = saves(
   current,
   (data) => {
     clearTimeout(timer)
     localStorage.setItem(key + '-checkpoint', JSON.stringify(data.checkpoint))
+    sessionCheckpoint = undefined
     s = init(data.state)
     s.created = true
     see(s)
@@ -1175,10 +1191,20 @@ const openUndertow = undertow(
   snapshot,
 )
 let tab = 'Inn'
-function checkpoint() {
+function checkpoint(point = s) {
+  // Retain a fresh copy for Retry and backups if only the active game fits.
+  sessionCheckpoint = JSON.stringify(point)
   try {
-    localStorage.setItem(key + '-checkpoint', JSON.stringify(s))
-  } catch {}
+    localStorage.setItem(key + '-checkpoint', sessionCheckpoint)
+    sessionCheckpoint = undefined
+  } catch {
+    try {
+      localStorage.removeItem(key + '-checkpoint')
+    } catch {}
+    s.log.unshift(
+      'Retry point only available this session. Export a backup from Saves.',
+    )
+  }
 }
 async function newGame(action = '', draft = '') {
   const last = s
@@ -1259,8 +1285,7 @@ function hub() {
     const life = coast(s)
     let retry = false
     try {
-      retry =
-        s.mode !== 'Ironman' && !s.hp && current().checkpoint?.world === s.world
+      retry = s.mode !== 'Ironman' && !s.hp && !!current().checkpoint
     } catch {}
     $('hub').innerHTML =
       art +

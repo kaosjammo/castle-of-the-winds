@@ -409,7 +409,29 @@ export function validate(s) {
   safe(s.hp <= v.HP && s.mp <= v.MP && (s.hp > 0 || typeof s.end === 'string'))
   return s
 }
+// A voyage can revisit the same supply depth on different maps. The seed
+// and depth alone also cannot distinguish a side trip from the coast.
+function sameFloor(s, cp) {
+  return (
+    cp &&
+    cp.hp > 0 &&
+    !cp.end &&
+    cp.turn <= s.turn &&
+    cp.world === s.world &&
+    cp.depth === s.depth &&
+    cp.mode === s.mode &&
+    cp.cycle === s.cycle &&
+    cp.custom === s.custom &&
+    cp.daily === s.daily &&
+    !!cp.branch === !!s.branch &&
+    cp.voyage?.kind === s.voyage?.kind &&
+    cp.voyage?.floor === s.voyage?.floor &&
+    cp.voyage?.below === s.voyage?.below
+  )
+}
+
 export function bundle(state, checkpoint = null) {
+  if (!sameFloor(state, checkpoint)) checkpoint = null
   return { format: 'LastBeacon', version: 1, state, checkpoint }
 }
 async function digest(bytes) {
@@ -419,7 +441,12 @@ async function digest(bytes) {
   ).join('')
 }
 export async function backup(data) {
-  const payload = JSON.stringify(data)
+  // Named slots saved by earlier versions can carry a stale checkpoint.
+  const payload = JSON.stringify(
+    data.checkpoint && !sameFloor(data.state, data.checkpoint)
+      ? { ...data, checkpoint: null }
+      : data,
+  )
   const hash = await digest(new TextEncoder().encode(payload))
   return '{"data":' + payload + ',"hash":"' + hash + '"}'
 }
@@ -471,7 +498,7 @@ export async function decode(input) {
   validate(data.state)
   if (data.checkpoint) {
     validate(data.checkpoint)
-    safe(data.checkpoint.world === data.state.world)
+    if (!sameFloor(data.state, data.checkpoint)) data.checkpoint = null
   }
   return data
 }
