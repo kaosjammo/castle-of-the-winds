@@ -1,6 +1,7 @@
-import { coast, calendar, seasons, people } from './story.mjs?v=6.6'
-import { floors, objective, towns, rumours } from './world.mjs?v=6.6'
-import { task } from './errands.mjs?v=6.6'
+import { voyageTitle, voyageStatus } from './voyage.mjs?v=7.0'
+import { coast, calendar, seasons, people } from './story.mjs?v=7.0'
+import { floors, objective, towns, rumours } from './world.mjs?v=7.0'
+import { task } from './errands.mjs?v=7.0'
 
 const observations = [
   'I bought this book from a woman on the quay. She threw in a pencil when she saw the sword. “For the things you’ll want to remember,” she said. Funny thing to say to someone going underground.',
@@ -177,6 +178,18 @@ export function leaf(s, i) {
   }
   return { location, prose }
 }
+// Supply tiers repeat on a voyage, so a page must never use the coastal depth
+// as its identity. Keep the campaign and its chapels, or the latest 70 at sea.
+export function recordPassage(s) {
+  if (!s.voyage) return
+  const pages = (s.shipLog ??= [])
+  const title = voyageTitle(s)
+  if (pages.at(-1)?.title !== title) {
+    pages.push({ title, day: coast(s).day, text: voyageStatus(s), note: '' })
+    if (pages.length > 70) pages.shift()
+  }
+  pages.at(-1).text = voyageStatus(s)
+}
 export function journal(get, save) {
   const dlg = document.getElementById('book'),
     pages = document.getElementById('pages')
@@ -184,8 +197,11 @@ export function journal(get, save) {
   function draw() {
     const s = get(),
       c = coast(s),
-      last = s.custom ? s.depth : c.furthest
-    const { location, prose } = leaf(s, index)
+      last = s.voyage ? s.shipLog.length - 1 : s.custom ? s.depth : c.furthest
+    const entry = s.voyage && s.shipLog[index]
+    const { location, prose } = entry
+      ? { location: entry.title, prose: [entry.text] }
+      : leaf(s, index)
     const left = document.createElement('article'),
       right = document.createElement('article')
     pages.replaceChildren(left, right)
@@ -200,9 +216,11 @@ export function journal(get, save) {
     write(
       left,
       'small',
-      s.custom
-        ? 'A trial'
-        : towns[Math.floor(index / 4)] +
+      entry
+        ? 'Ship’s log · Day ' + (entry.day + 1)
+        : s.custom
+          ? 'A trial'
+          : towns[Math.floor(index / 4)] +
             ' · Floor ' +
             (index + 1) +
             (day == null ? '' : ' · Day ' + (day + 1)),
@@ -225,9 +243,13 @@ export function journal(get, save) {
       right,
       'p',
       objective(s) +
-        (s.custom || s.end ? '' : ' · ' + leaf(s, s.depth).location),
+        (s.custom || s.end || entry ? '' : ' · ' + leaf(s, s.depth).location),
     )
-    if (!s.custom) {
+    if (entry) {
+      write(right, 'p', 'On watch · ' + (s.discipline?.name || s.role))
+      for (const line of (s.frontier?.news || []).slice(0, 2))
+        write(right, 'p', line)
+    } else if (!s.custom) {
       if (!s.end && !s.branch) write(right, 'p', rumours[s.depth])
       if (c.tracking != null && !s.end)
         write(
@@ -253,11 +275,17 @@ export function journal(get, save) {
     note.placeholder = 'Leave a note on this page…'
     note.setAttribute('aria-label', 'My notes for ' + location)
     try {
-      note.value = decodeURIComponent(c.notes?.[index] || '')
+      note.value = decodeURIComponent(
+        entry ? entry.note : c.notes?.[index] || '',
+      )
     } catch {}
     note.oninput = () => {
-      c.notes ??= {}
-      c.notes[index] = encodeURIComponent(note.value.toWellFormed())
+      const value = encodeURIComponent(note.value.toWellFormed())
+      if (entry) entry.note = value
+      else {
+        c.notes ??= {}
+        c.notes[index] = value
+      }
       save()
     }
     const nav = document.getElementById('leaves')
@@ -265,7 +293,7 @@ export function journal(get, save) {
     nav.hidden = !last || s.custom
     for (const [label, at] of [
       ['← Earlier', index - 1],
-      ['Current floor', s.depth],
+      ['Current floor', s.voyage ? last : s.depth],
       ['Later →', index + 1],
     ]) {
       const b = write(nav, 'button', label)
@@ -290,7 +318,9 @@ export function journal(get, save) {
     dlg.scrollTop = 0
   }
   return () => {
-    index = get().depth
+    const s = get()
+    recordPassage(s)
+    index = s.voyage ? s.shipLog.length - 1 : s.depth
     draw()
     dlg.showModal()
   }

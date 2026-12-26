@@ -1,6 +1,8 @@
+import { still } from './visuals.mjs?v=7.0'
+
 // The painting stays still. Wind, gravity and the current move the foreground.
 export function atmosphere(canvas, act) {
-  if (!canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (!canvas || still()) return
   const ctx = canvas.getContext('2d')
   const w = (canvas.width = 1120),
     h = (canvas.height = 500)
@@ -19,6 +21,10 @@ export function atmosphere(canvas, act) {
   let last = performance.now()
   function frame(now) {
     if (!canvas.isConnected || !canvas.closest('dialog')?.open) return
+    if (still()) {
+      ctx.clearRect(0, 0, w, h)
+      return
+    }
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     ctx.clearRect(0, 0, w, h)

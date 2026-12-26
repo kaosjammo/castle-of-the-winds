@@ -1,15 +1,12 @@
-import { ask, rememberCode } from './prompts.mjs?v=6.5'
-import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=6.6'
-import { item, label, spells, monsters, fresh } from './game.mjs?v=6.6'
-import {
-  magic,
-  perks,
-  talents,
-  backgrounds,
-  schoolNames,
-} from './codex.mjs?v=5.4'
-import { mass, capacity } from './adventure.mjs?v=6.6'
-import { portraits, portraitPos } from './portraits.mjs?v=6.6'
+import { ask, rememberCode } from './prompts.mjs?v=7.0'
+import { towns, floors, chapter, width, height, dirs } from './world.mjs?v=7.0'
+import { item, label, spells, fresh } from './game.mjs?v=7.0'
+import { perks, talents, backgrounds } from './codex.mjs?v=7.0'
+import { mass, capacity } from './adventure.mjs?v=7.0'
+import { portraits, portraitPos } from './portraits.mjs?v=7.0'
+import { gearInfo } from './arsenal.mjs?v=7.0'
+import { voyageTitle } from './voyage.mjs?v=7.0'
+import { btn, equipment, spellbook, bestiary } from './field-guide.mjs?v=7.0'
 const $ = (id) => document.getElementById(id)
 const tabs = [
   'Character',
@@ -21,8 +18,6 @@ const tabs = [
   'Bestiary',
   'Challenges',
 ]
-const btn = (a, text, disabled = false) =>
-  `<button data-do="${a}" ${disabled ? 'disabled' : ''}>${text}</button>`
 const line = (title, content) =>
   '<h3>' + title + '</h3><div class="options">' + content + '</div>'
 const say = (s, text) => s.log.unshift(text)
@@ -43,8 +38,12 @@ const stories = [
     'Rebuild the bells',
   ],
 ]
+function undertowButton(s) {
+  return s.custom || s.daily || s.end ? '' : btn('Undertow', 'The Undertow')
+}
 export function character(s) {
   return (
+    undertowButton(s) +
     (!s.started
       ? '<label>Name <input id="heroName" maxlength="20" value="' +
         s.name +
@@ -80,11 +79,31 @@ export function character(s) {
             )
             .join(''),
         ) +
-        line(
-          'Rules',
-          btn('Mode:Story', 'Story · floor retries', s.mode === 'Story') +
-            btn('Mode:Ironman', 'Ironman · no retries', s.mode === 'Ironman'),
-        )
+        (!s.daily && !s.custom
+          ? line(
+              'Rules',
+              btn(
+                'Mode:Story',
+                'Story<small>Retry a floor if you fall.</small>',
+                s.mode === 'Story',
+              ) +
+                btn(
+                  'Mode:Classic',
+                  'Classic<small>Stronger foes. Retry with your checkpoint health.</small>',
+                  s.mode === 'Classic',
+                ) +
+                btn(
+                  'Mode:Ironman',
+                  'Ironman<small>One life. No floor retries.</small>',
+                  s.mode === 'Ironman',
+                ) +
+                btn(
+                  'Mode:Mayhem',
+                  'Mayhem<small>More monsters and spreading hazards. Floor retries.</small>',
+                  s.mode === 'Mayhem',
+                ),
+            )
+          : '')
       : '') +
     '<p>' +
     s.name +
@@ -139,13 +158,7 @@ export function character(s) {
     )
   )
 }
-function bags(s) {
-  const containers = [
-    'pack',
-    'sack',
-    'belt',
-    ...(s.town ? ['chest', 'museum'] : []),
-  ]
+function bags(s, view) {
   return (
     '<div class="doll"><i></i>' +
     Object.entries(s.gear)
@@ -162,36 +175,20 @@ function bags(s) {
     ' / ' +
     capacity(s) +
     ' · Excess weight disables critical hits. The sack inside your pack reduces heavy gear to one unit. The belt holds two quick swaps.</p>' +
-    containers
-      .map((c) =>
-        line(
-          {
-            pack: 'Backpack',
-            sack: 'Inner sack · 8 slots',
-            belt: 'Belt · 2 slots',
-            chest: 'Town chest',
-            museum: 'Museum',
-          }[c],
-          s[c]
-            .map(
-              (id, i) =>
-                '<div class="bagrow" data-id="' +
-                id +
-                '">' +
-                label(s, id) +
-                ' ' +
-                (c === 'pack' ? btn(id, 'Equip') : '') +
-                containers
-                  .filter((to) => to !== c)
-                  .map((to) => btn('Move:' + i + ':' + c + '-' + to, '→ ' + to))
-                  .join('') +
-                (c === 'belt' ? btn('Quick:' + i, 'Equip') : '') +
-                '</div>',
-            )
-            .join('') || 'Empty',
-        ),
-      )
+    Object.values(s.gear)
+      .map((id) => {
+        if (!id || s.relics[id]?.known === false) return ''
+        const effect = gearInfo(s.relics[id]?.name ?? id)
+        return effect
+          ? '<p class="guide-note"><strong>' +
+              label(s, id) +
+              '</strong> · ' +
+              effect +
+              '</p>'
+          : ''
+      })
       .join('') +
+    equipment(s, view) +
     line(
       'Field supplies',
       btn(
@@ -216,62 +213,19 @@ function bags(s) {
     )
   )
 }
-function spellbook(s) {
-  return (
-    '<label>Prepare in slot <select id="hot">' +
-    s.hotbar
-      .map(
-        (id, i) =>
-          '<option value="' +
-          i +
-          '">' +
-          ((i + 1) % 10) +
-          ' · ' +
-          id +
-          '</option>',
-      )
-      .join('') +
-    '</select></label>' +
-    ['Foundations', ...schoolNames]
-      .map((school) =>
-        line(
-          school + ' · ' + (s.mastery[school] || 0) + ' casts',
-          btn(
-            'Focus:' + school,
-            s.focus === school ? 'Specialised' : 'Specialise +3 power',
-            !s.town || s.focus === school,
-          ) +
-            spells
-              .filter(
-                ([id]) =>
-                  (magic[id]?.school ?? 'Foundations') === school &&
-                  s.known.includes(id),
-              )
-              .map(
-                ([id, cost, help]) =>
-                  '<div class="bagrow">' +
-                  id +
-                  ' · ' +
-                  cost +
-                  ' MP ' +
-                  btn('Pin:' + id, 'Prepare') +
-                  btn(id, 'Cast', s.town || s.mp < cost) +
-                  '<small>' +
-                  help +
-                  '</small></div>',
-              )
-              .join(''),
-        ),
-      )
-      .join('')
-  )
-}
-function atlas(s) {
+function routes(s) {
+  if (s.voyage)
+    return (
+      '<p>' +
+      voyageTitle(s) +
+      ' · The coast road is out of reach. Look for the exit to descend.</p>' +
+      undertowButton(s)
+    )
+
   const known = [
     ...new Set([...Object.keys(s.visited).map(Number), s.depth]),
   ].sort((a, b) => a - b)
   const c = chapter(s)
-  const [npc, text, quest] = stories[c]
   return (
     '<div class="land">' +
     towns
@@ -316,7 +270,14 @@ function atlas(s) {
           !s.town || s.custom || s.branches.includes(c) || !!s.branch,
         ) +
         btn('Return', 'Return from branch', !s.branch),
-    ) +
+    )
+  )
+}
+function atlas(s) {
+  const c = chapter(s)
+  const [npc, text, quest] = stories[c]
+  return (
+    routes(s) +
     line(
       ['Dockworkers', 'Keepers', 'Bell founders'][c] +
         ' · reputation ' +
@@ -404,10 +365,12 @@ function guild(s) {
     ) +
     line(
       'The Harbour Gazette',
-      '<p>LATEST DISPATCH: Warden ' +
+      '<p>' +
+        s.role +
+        ' ' +
         s.name +
         ' sighted at ' +
-        floors[s.depth] +
+        (s.voyage ? voyageTitle(s) : floors[s.depth]) +
         '. Tally stands at ' +
         s.kills +
         ' beasts felled, ' +
@@ -439,36 +402,12 @@ function guild(s) {
     btn('Retire', 'Retire this character', !s.town || !s.started)
   )
 }
-function bestiary(s) {
-  return (
-    '<p>' +
-    s.bestiary.length +
-    ' / ' +
-    Object.keys(monsters).length +
-    ' identified</p>' +
-    s.bestiary
-      .map((id) => {
-        const [name, , hp, power, hint] = monsters[id]
-        return (
-          '<p>' +
-          name +
-          ' · base HP ' +
-          hp +
-          ' · power ' +
-          power +
-          '<small>' +
-          hint +
-          '</small></p>'
-        )
-      })
-      .join('')
-  )
-}
 function challenges(s) {
   return (
     line(
       'New expeditions',
-      btn('Daily', 'Daily seed · ' + new Date().toISOString().slice(0, 10)) +
+      undertowButton(s) +
+        btn('Daily', 'Daily seed · ' + new Date().toISOString().slice(0, 10)) +
         btn('Plus', 'New Game Plus', !s.end || !s.hp || !!s.custom),
     ) +
     '<p>Design a single-floor trial. Paint the grid or paste a shared map. Include one entrance, one ember and one exit. Every open tile must connect.</p><select id="paint">' +
@@ -516,11 +455,15 @@ export function checkMap(map) {
   }
   return seen.size === map.replaceAll('#', '').length
 }
-export function panels(get, play, render, pause, restart) {
+export function panels(get, play, render, pause, restart, openUndertow) {
   let section = 'Character',
     draft = '',
     fishing = 0
   const dlg = $('adventure')
+  let hero
+  const guides = new Map()
+  const guide = () => guides.get(section)
+
   function paint() {
     $('layout').value = 'LBMAP1-' + draft
     $('editor').innerHTML = [...draft]
@@ -538,6 +481,11 @@ export function panels(get, play, render, pause, restart) {
   }
   function show(previous) {
     const s = get()
+    if (s !== hero) {
+      hero = s
+      guides.clear()
+    }
+    if (!guides.has(section)) guides.set(section, {})
     $('sections').innerHTML = tabs
       .map(
         (id) =>
@@ -563,13 +511,13 @@ export function panels(get, play, render, pause, restart) {
         guild,
         bestiary,
         challenges,
-      ][tabs.indexOf(section)](s)
+      ][tabs.indexOf(section)](s, guide())
     $('feedback').textContent =
       previous !== undefined && previous !== s.log[0] ? s.log[0] : ''
     if (section === 'Bags') {
       const coarse = matchMedia('(pointer: coarse)').matches
       for (const row of $('detail').querySelectorAll('[data-id]')) {
-        if (coarse || !s.pack.includes(row.dataset.id)) continue
+        if (coarse || row.dataset.store !== 'pack') continue
         row.draggable = true
         row.ondragstart = (e) =>
           e.dataTransfer.setData('text/plain', row.dataset.id)
@@ -601,6 +549,20 @@ export function panels(get, play, render, pause, restart) {
   dlg.onclose = () => {
     fishing = 0
   }
+  dlg.onchange = (e) => {
+    const key = e.target.dataset.guide
+    if (e.target.id === 'hot') guide().hot = e.target.value
+    if (!key) return
+    if (key === 'page') guide().page = Number(e.target.value)
+    else {
+      guide()[key] = e.target.value
+      guide().page = 0
+    }
+    show()
+    $('detail')
+      .querySelector('[data-guide="' + key + '"]')
+      .focus({ preventScroll: true })
+  }
   dlg.onclick = async (e) => {
     const b = e.target.closest('button')
     if (!b) return
@@ -609,6 +571,9 @@ export function panels(get, play, render, pause, restart) {
       dlg.scrollTop = 0
       fishing = 0
       show()
+      $('sections')
+        .querySelector('[aria-pressed="true"]')
+        .focus({ preventScroll: true })
       return
     }
     if (b.dataset.cell) {
@@ -631,6 +596,22 @@ export function panels(get, play, render, pause, restart) {
     const s = get()
     const previous = s.log[0] ?? ''
     const [action] = a.split(':')
+    if (action === 'Undertow') {
+      dlg.close()
+      openUndertow()
+      return
+    }
+    if (action === 'Page') {
+      guide().page += a === 'Page:next' ? 1 : -1
+      show()
+      const pages = $('detail').querySelector('.guide-pages')
+      const next =
+        pages.querySelector('[data-do="' + a + '"]:enabled') ||
+        pages.querySelector('button:enabled')
+      next?.focus({ preventScroll: true })
+      pages.scrollIntoView({ block: 'nearest' })
+      return
+    }
     if (action === 'MapCopy') {
       rememberCode($('layout').value)
       if (document.body.classList.contains('using-pad')) {
@@ -702,5 +683,16 @@ export function panels(get, play, render, pause, restart) {
     }
     render()
     show(previous)
+    if (dlg.open && ['Magic', 'Bags'].includes(section)) {
+      const control =
+        $('detail').querySelector(
+          '[data-do="' + CSS.escape(b.dataset.do) + '"]:enabled',
+        ) ||
+        $('detail').querySelector(
+          '.guide-list button:enabled, .guide-filters select',
+        )
+      control?.focus({ preventScroll: true })
+      control?.scrollIntoView({ block: 'nearest' })
+    }
   }
 }

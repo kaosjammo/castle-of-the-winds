@@ -1,3 +1,4 @@
+import { voyageObjective } from './voyage.mjs?v=7.0'
 export const width = 23,
   height = 15,
   dirs = [-width, 1, width, -1]
@@ -39,6 +40,7 @@ export const rumours = [
 export const bosses = ['The Salt Widow', 'The Hollow Abbot', 'The Drowned King']
 export const chapter = (s) => Math.floor(s.depth / 4)
 export function objective(s) {
+  if (s.voyage) return voyageObjective(s)
   if (s.end)
     return !s.hp
       ? 'Fallen in battle'

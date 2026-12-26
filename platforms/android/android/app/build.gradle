@@ -1,0 +1,46 @@
+apply plugin: 'com.android.application'
+
+// Omit the SDK and all of its dependencies from unconfigured builds.
+def gamesId = providers.gradleProperty('beaconGamesId').orNull
+def milestones = ['FIRST_KILL', 'HIGH_TOR', 'STORMGATE', 'LIGHT_THE_BEACON', 'DAILY_VICTORY']
+android {
+    namespace = "games.kaosjammo.lastbeacon"
+    sourceSets.main.assets.srcDir('src/beacon/assets')
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "games.kaosjammo.lastbeacon"
+        if (providers.gradleProperty("beaconDirect").orNull == "true") {
+            if (gamesId) throw new GradleException("The direct download does not include Play Games")
+            applicationIdSuffix ".direct"
+        }
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        if (gamesId) {
+            if (!(gamesId ==~ /[0-9]+/)) throw new GradleException('Invalid beaconGamesId')
+            resValue 'string', 'games_project_id', gamesId
+            milestones.each { name ->
+                def id = providers.gradleProperty('beacon_' + name).orNull
+                if (!id || !(id ==~ /[A-Za-z0-9_-]+/))
+                    throw new GradleException("Set beacon_${name} to the Play Games achievement ID")
+                resValue 'string', 'ach_' + name.toLowerCase(Locale.ROOT), id
+            }
+        }
+    }
+    if (gamesId) {
+        sourceSets.main.java.srcDir('src/games/java')
+        sourceSets.debug.manifest.srcFile('src/games/AndroidManifest.xml')
+        sourceSets.release.manifest.srcFile('src/games/AndroidManifest.xml')
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+    if (gamesId) implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+}
+
+apply from: 'capacitor.build.gradle'

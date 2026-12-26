@@ -1,0 +1,22 @@
+{
+  "name": "last-beacon-android",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "sync": "cap sync android",
+    "debug": "npm run sync && cd android && ./gradlew assembleDebug",
+    "bundle": "npm run sync && cd android && ./gradlew bundleRelease",
+    "test": "node --test android.test.mjs",
+    "package": "npm run sync && cd android && ./gradlew :app:assembleDebug :app:bundleRelease :app:lintDebug && cd .. && python3 verify.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.7.2"
+  }
+}

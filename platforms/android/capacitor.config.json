@@ -1,0 +1,18 @@
+{
+  "appId": "games.kaosjammo.lastbeacon",
+  "appName": "The Last Beacon",
+  "server": { "errorPath": "unsupported.html" },
+  "webDir": "../../play",
+  "loggingBehavior": "none",
+  "backgroundColor": "#101c2d",
+  "android": {
+    "minWebViewVersion": 117,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}

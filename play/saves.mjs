@@ -1,7 +1,12 @@
-import { people, scenes, endings } from './story.mjs?v=6.6'
-import { items, spells, roles, monsters, stats } from './game.mjs?v=6.6'
-import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=6.6'
-import { portraitCount } from './portraits.mjs?v=6.6'
+import { validHavoc } from './havoc.mjs?v=7.0'
+import { validVoyage, voyageTitle } from './voyage.mjs?v=7.0'
+import { validDiscipline } from './disciplines.mjs?v=7.0'
+import { validSettlers } from './settlers.mjs?v=7.0'
+import { validFrontier } from './frontier.mjs?v=7.0'
+import { people, scenes, endings } from './story.mjs?v=7.0'
+import { items, spells, roles, monsters, stats } from './game.mjs?v=7.0'
+import { width, height, dirs, chapter, floors, towns } from './world.mjs?v=7.0'
+import { portraitCount } from './portraits.mjs?v=7.0'
 
 const limit = 2000000
 const safe = (ok) => {
@@ -28,6 +33,7 @@ function inspect(x, depth = 0) {
   }
 }
 function floor(f) {
+  safe(validHavoc(f))
   safe(
     typeof f.map === 'string' &&
       f.map.length === width * height &&
@@ -130,7 +136,7 @@ export function validate(s) {
     typeof s.name === 'string' &&
       s.name.length > 0 &&
       s.name.length <= 20 &&
-      ['Story', 'Ironman'].includes(s.mode),
+      ['Story', 'Ironman', 'Classic', 'Mayhem'].includes(s.mode),
   )
   safe(['Smith', 'Sailor', 'Herbalist'].includes(s.background))
   safe(typeof s.started === 'boolean' && typeof s.town === 'boolean')
@@ -260,6 +266,7 @@ export function validate(s) {
             'remaining',
             'seen',
             'terrain',
+            'havoc',
             'corpses',
             'glyphs',
             'rested',
@@ -378,6 +385,26 @@ export function validate(s) {
       ),
     )
   }
+  if (s.shipLog !== undefined) {
+    safe(
+      s.voyage &&
+        Array.isArray(s.shipLog) &&
+        s.shipLog.length <= 70 &&
+        s.shipLog.every(
+          (p) =>
+            p &&
+            typeof p.title === 'string' &&
+            typeof p.text === 'string' &&
+            Number.isInteger(p.day) &&
+            p.day >= 0 &&
+            typeof p.note === 'string' &&
+            decodeURIComponent(p.note).length <= 200,
+        ),
+    )
+  }
+  safe(validVoyage(s) && validSettlers(s) && validDiscipline(s))
+  safe(validFrontier(s, items, monsters))
+  safe(!s.voyage || (!s.daily && !s.custom && !s.branch && s.started))
   const v = stats(s)
   safe(s.hp <= v.HP && s.mp <= v.MP && (s.hp > 0 || typeof s.end === 'string'))
   return s
@@ -450,6 +477,7 @@ export async function decode(input) {
 }
 
 export function saveLocation(s) {
+  if (s.voyage) return voyageTitle(s)
   if (s.custom) return 'Custom trial'
   const place = s.branch
     ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][chapter(s)]

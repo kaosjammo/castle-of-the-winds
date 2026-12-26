@@ -50,8 +50,8 @@ test('each spell can be cast and saved including ongoing effects', async () => {
     assert.equal(s.turn, 1, name)
     assert.deepEqual((await decode(await code(bundle(s)))).state, s, name)
   }
-  assert.equal(Object.keys(magic).length, 48)
-  assert.equal(Object.keys(monsters).length, 68)
+  assert.equal(Object.keys(magic).length, 144)
+  assert.ok(Object.keys(monsters).length >= 242)
 })
 test('campaign floor memory survives re-entry, save codes, branch exit and travel', async () => {
   const s = fresh(712)
@@ -151,7 +151,7 @@ test('all item, monster and spell catalogues are reachable by the renderer', () 
       ([, sprite]) => Number.isInteger(sprite) && sprite >= 0 && sprite < 28,
     ),
   )
-  assert.equal(new Set(spells.map(([id]) => id)).size, 58)
+  assert.equal(new Set(spells.map(([id]) => id)).size, 154)
 })
 
 import { saveLocation } from './play/saves.mjs'

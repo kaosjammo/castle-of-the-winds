@@ -1,6 +1,14 @@
-import { width, height, dirs, random, chapter, generate } from './world.mjs?v=6.6'
-import { magic, talents, backgrounds, beasts } from './codex.mjs?v=5.4'
-import { portraitCount } from './portraits.mjs?v=6.6'
+import { collapseAt } from './havoc.mjs?v=7.0'
+import {
+  width,
+  height,
+  dirs,
+  random,
+  chapter,
+  generate,
+} from './world.mjs?v=7.0'
+import { magic, talents, backgrounds, beasts } from './codex.mjs?v=7.0'
+import { portraitCount } from './portraits.mjs?v=7.0'
 
 export const startBase = {
   Strength: 4,
@@ -52,6 +60,7 @@ export function init(s) {
     flags: {},
     effects: {},
     terrain: {},
+    havoc: false,
     corpses: [],
     glyphs: {},
     custom: '',
@@ -74,6 +83,7 @@ export const floorKeys = [
   'remaining',
   'seen',
   'terrain',
+  'havoc',
   'corpses',
   'glyphs',
   'rested',
@@ -87,6 +97,7 @@ export function remember(s) {
 }
 export function travel(s, id) {
   if (
+    s.voyage ||
     s.branch ||
     !s.town ||
     !Object.hasOwn(s.visited, id) ||
@@ -204,7 +215,7 @@ export function find(s, name, note) {
   }
   if (name === 'Scroll') {
     s.flags.appraised = false
-    s.scrolls.push(Object.keys(magic)[roll(48)])
+    s.scrolls.push(Object.keys(magic)[roll(Object.keys(magic).length)])
     return true
   }
   if (name === 'Book') {
@@ -305,7 +316,8 @@ export function cast(s, m, foes, power, hit, path, note) {
       s.poison = s.injury = 0
       break
     case 'home':
-      s.pos = s.map.indexOf('@')
+      if (!s.foes.some((f) => f.pos === s.map.indexOf('@')))
+        s.pos = s.map.indexOf('@')
       break
     case 'town':
       s.town = true
@@ -398,28 +410,11 @@ export function extra(s, a, note, stats) {
     return msg('Moved ' + id + ' to your pack.')
   }
   if (a === 'Collapse' && !s.town && s.ore >= 2) {
-    for (const d of dirs) {
-      const i = s.pos + d
-      if (
-        s.map[i] !== '.' ||
-        s.corpses.some((c) => c.pos === i) ||
-        s.glyphs[i] ||
-        s.loot[i] ||
-        s.terrain[i] ||
-        s.foes.some((f) => f.pos === i) ||
-        s.traps.includes(i)
-      )
-        continue
-      const test = s.map.slice(0, i) + '#' + s.map.slice(i + 1),
-        seen = new Set([s.pos])
-      for (const p of seen)
-        for (const step of dirs) if (test[p + step] !== '#') seen.add(p + step)
-      if (seen.size === test.replaceAll('#', '').length) {
-        s.map = test
+    for (const d of dirs)
+      if (collapseAt(s, s.pos + d)) {
         s.ore -= 2
         return msg('The roof falls. Your route remains open.')
       }
-    }
     return msg('No safe wall site here.')
   }
   if (a === 'Return' && s.branch) {
@@ -480,7 +475,13 @@ export function extra(s, a, note, stats) {
     s.portrait = n
     return true
   }
-  if (kind === 'Mode' && !s.started && ['Story', 'Ironman'].includes(key)) {
+  if (
+    kind === 'Mode' &&
+    !s.started &&
+    !s.daily &&
+    !s.custom &&
+    ['Story', 'Ironman', 'Classic', 'Mayhem'].includes(key)
+  ) {
     s.mode = key
     return true
   }

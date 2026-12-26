@@ -1,7 +1,7 @@
-import { ask, rememberCode } from './prompts.mjs?v=6.5'
-import { people, calendar, seasons } from './story.mjs?v=6.6'
-import { backup, decode, code } from './saves.mjs?v=6.6'
-import { saveLocation } from './saves.mjs?v=6.6'
+import { ask, rememberCode } from './prompts.mjs?v=7.0'
+import { people, calendar, seasons } from './story.mjs?v=7.0'
+import { backup, decode, code } from './saves.mjs?v=7.0'
+import { saveLocation } from './saves.mjs?v=7.0'
 export function saves(current, replace, pause) {
   const $ = (id) => document.getElementById(id),
     dlg = $('saves'),
@@ -27,9 +27,9 @@ export function saves(current, replace, pause) {
     write(list)
   }
   function task(fn) {
-    return async () => {
+    return async (...args) => {
       try {
-        await fn()
+        await fn(...args)
       } catch (e) {
         status.textContent =
           e.name === 'QuotaExceededError'
@@ -46,6 +46,19 @@ export function saves(current, replace, pause) {
     return b
   }
   async function download(data) {
+    if (window.Capacitor?.Plugins?.Beacon?.exportSave) {
+      const { saved } = await window.Capacitor.Plugins.Beacon.exportSave({
+        json: await backup(data),
+        filename:
+          'last-beacon-' +
+          data.state.world +
+          '-turn-' +
+          data.state.turn +
+          '.json',
+      })
+      status.textContent = saved ? 'Backup saved.' : 'Backup cancelled.'
+      return
+    }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(
       new Blob([await backup(data)], { type: 'application/json' }),
@@ -141,4 +154,10 @@ export function saves(current, replace, pause) {
     if (!file || file.size > 2000000) throw Error()
     await restore(await file.text())
   })
+  window.beaconDesktop?.bindSaves(
+    async () => backup(current()),
+    task(restore),
+    ask,
+  )
+  return (name) => add(name, current())
 }

@@ -1,13 +1,19 @@
-import { ask } from './prompts.mjs?v=6.5'
-import { controller } from './controller.mjs?v=6.7'
-import { journal } from './journal.mjs?v=6.6'
-import { task } from './errands.mjs?v=6.6'
-import { score } from './score.js?v=6.6'
-import { living } from './coast.js?v=6.6'
-import { coast, unlocked, endings, scenes } from './story.mjs?v=6.6'
-import { panels } from './panels.js?v=6.6'
-import { creation } from './creation.js?v=6.6'
-import { portraits, portraitPos } from './portraits.mjs?v=6.6'
+import { androidLifecycle, androidProgress } from './android.js?v=7.0'
+import { undertow } from './undertow.js?v=7.0'
+import { voyageTitle, voyageStatus } from './voyage.mjs?v=7.0'
+import { hazards, warning } from './havoc.mjs?v=7.0'
+import { finalBeacon, still } from './visuals.mjs?v=7.0'
+import { gearInfo } from './arsenal.mjs?v=7.0'
+import { ask } from './prompts.mjs?v=7.0'
+import { controller } from './controller.mjs?v=7.0'
+import { journal } from './journal.mjs?v=7.0'
+import { task } from './errands.mjs?v=7.0'
+import { score } from './score.js?v=7.0'
+import { living } from './coast.js?v=7.0'
+import { coast, unlocked, endings, scenes } from './story.mjs?v=7.0'
+import { panels } from './panels.js?v=7.0'
+import { creation } from './creation.js?v=7.0'
+import { portraits, portraitPos } from './portraits.mjs?v=7.0'
 import {
   init,
   view,
@@ -15,11 +21,12 @@ import {
   mass,
   capacity,
   distance,
-} from './adventure.mjs?v=6.6'
-import { bundle } from './saves.mjs?v=6.6'
-import { saves } from './save-panel.js?v=6.6'
+} from './adventure.mjs?v=7.0'
+import { bundle } from './saves.mjs?v=7.0'
+import { saves } from './save-panel.js?v=7.0'
 import {
   fresh,
+  inherit,
   enter,
   act,
   attrs,
@@ -35,7 +42,7 @@ import {
   roles,
   monsters,
   path,
-} from './game.mjs?v=6.6'
+} from './game.mjs?v=7.0'
 import {
   width,
   height,
@@ -45,15 +52,15 @@ import {
   lore,
   objective,
   rumours,
-} from './world.mjs?v=6.6'
-import { draw, ready, impact, motion } from './render.js?v=6.6'
+} from './world.mjs?v=7.0'
+import { draw, ready, impact, motion } from './render.js?v=7.0'
 import {
   drawMinimap,
   minimapSnapshot,
   minimapCellFromPoint,
   viewportFraction,
   isDisguisedMimic,
-} from './minimap.mjs?v=6.6'
+} from './minimap.mjs?v=7.0'
 
 const $ = (id) => document.getElementById(id),
   map = $('map'),
@@ -94,12 +101,27 @@ function bar(title, value, max, colour) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (100 * value) / max)) : 0
   return `<div class="bar"><i style="--colour:${colour};width:${pct}%"></i><span><em>${title}</em><strong>${value} / ${max}</strong></span></div>`
 }
+function foeTitle(f) {
+  const name =
+    f.rivalName || (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0])
+  return [
+    f.elite,
+    name,
+    f.phase === 2 && 'enraged',
+    f.faction,
+    f.raid && 'raider',
+    f.captor && 'captor',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
 function hint() {
   if (s.end) return s.end
   const nearby = s.foes.find((f) => distance(s.pos, f.pos) === 1)
   return [
+    warning(s),
     nearby
-      ? (nearby.ghost ? 'Echo of ' + nearby.ghost : monsters[nearby.type][0]) +
+      ? foeTitle(nearby) +
         ' · ' +
         nearby.hp +
         ' HP · ' +
@@ -125,7 +147,7 @@ function icon(name) {
 }
 
 const compactScreen = () =>
-  matchMedia('(max-width: 620px), (pointer: coarse)').matches
+  matchMedia('(max-width: 620px), (pointer: coarse), (max-width: 940px) and (max-height: 500px)').matches
 const drawerScreen = () => matchMedia('(max-width: 940px)').matches
 let closeView = compactScreen(),
   manualZoom = false,
@@ -148,9 +170,11 @@ function syncPanels() {
   $('drawerScrim').hidden = !mobileDrawer
   $('menuToggle').setAttribute('aria-expanded', String(menuOpen))
   $('sheetTitle').textContent =
-    { inventory: 'Inventory & Gear', hero: 'Character & Stats', map: 'Floor Map' }[
-      sheetTab
-    ] || 'Character'
+    {
+      inventory: 'Inventory & Gear',
+      hero: 'Character & Stats',
+      map: 'Floor Map',
+    }[sheetTab] || 'Character'
   for (const btn of document.querySelectorAll('#sheetTabs [data-sheet]')) {
     const id = btn.dataset.sheet
     if (id === 'map') btn.hidden = !inDungeon
@@ -215,11 +239,13 @@ function renderMinimap() {
   $('minimapStats').textContent = snap.percent + '% explored'
   const mapBadge = $('mapBadge')
   if (mapBadge) mapBadge.textContent = snap.percent + '%'
-  const place = s.custom
-    ? 'Custom trial'
-    : s.branch
-      ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][chapter(s)]
-      : floors[s.depth]
+  const place = s.voyage
+    ? voyageTitle(s)
+    : s.custom
+      ? 'Custom trial'
+      : s.branch
+        ? ['The Shipwreck', 'Silent Abbey', 'Dragon Ruins'][chapter(s)]
+        : floors[s.depth]
   minimap.setAttribute(
     'aria-label',
     `Floor minimap for ${place}, ${snap.percent}% explored. Click an explored tile to walk there.`,
@@ -315,15 +341,25 @@ function persist() {
   } catch {
     $('save').textContent = 'Saving unavailable'
   }
+  androidProgress(s)
+  window.beaconDesktop?.progress({
+    kills: s.kills,
+    depth: s.depth,
+    turn: s.turn,
+    daily: s.daily,
+    won: !!(s.end && s.hp),
+    custom: !!s.custom,
+  })
 }
 
 function render() {
   init(s)
   const life = coast(s)
   life.arrivals ??= {}
-  life.arrivals[s.depth] ??= life.day
+  if (!s.voyage) life.arrivals[s.depth] ??= life.day
   music.update()
   creator.sync()
+  $('openUndertow').hidden = !!(s.daily || s.custom || s.end)
   const storyReady = unlocked(s)
   $('coast').textContent = storyReady ? 'Story ◆' : 'Living Coast'
   $('coast').classList.toggle('has-story', storyReady)
@@ -348,7 +384,9 @@ function render() {
   const region = chapter(s)
   const realmEl = $('realm')
   if (realmEl) {
-    realmEl.textContent = `${towns[region]} · Chapter ${region + 1}`
+    realmEl.textContent = s.voyage
+      ? towns[region] + ' · The Undertow'
+      : `${towns[region]} · Chapter ${region + 1}`
   }
   const v = stats(s)
   $('expedition').hidden = s.town || !!s.end
@@ -364,6 +402,10 @@ function render() {
     ? ['The Lost Crew', 'False Stars', 'The Last Crossing'][region]
     : `Floor ${s.depth + 1} / 12 · ${floors[s.depth]}`
   $('goal').textContent = s.town ? `Chapter ${region + 1} of 3` : objective(s)
+  if (s.voyage) {
+    $('location').textContent = voyageTitle(s)
+    $('goal').textContent = objective(s)
+  }
   $('wallet').innerHTML =
     `<div class="purse-metrics"><span class="coin-chip"><b>${s.gold}</b> gold</span><span>${s.kills} slain</span><span>${s.known.length} spells</span></div>`
   $('returnTown').hidden = s.town || !!s.end
@@ -390,6 +432,7 @@ function render() {
   const statuses = [
     s.role,
     s.background,
+    s.discipline?.name,
     s.mode,
     s.injury ? 'Injured' : '',
     s.wear >= 40 ? 'Worn weapon' : '',
@@ -425,7 +468,16 @@ function render() {
       return button(
         slot,
         `${name ? icon(name) : ''}<small class="slot-label">${slot}</small><b>${name ? escapeHtml(label(s, name)) : 'Empty'}</b>${name ? '<small>' + bonus(name) + '</small>' : ''}`,
-        name ? 'Remove ' + label(s, name) : '',
+        name
+          ? escapeHtml(
+              [
+                'Remove ' + label(s, name),
+                gearInfo(s.relics[name]?.name ?? name),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            )
+          : '',
         !name,
         `slot-btn ${name ? 'filled' : 'empty'}${cursed ? ' cursed' : ''}`,
       )
@@ -447,7 +499,14 @@ function render() {
             '</small>',
           s.relics[name]?.known === false
             ? 'Equip at risk of a binding curse'
-            : 'Equip ' + label(s, name),
+            : escapeHtml(
+                [
+                  'Equip ' + label(s, name),
+                  gearInfo(s.relics[name]?.name ?? name),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              ),
           false,
           `slot-btn filled${cursed ? ' cursed' : ''}`,
         )
@@ -496,6 +555,11 @@ function render() {
       false,
       'act-btn act-util',
     ) +
+    (s.discipline || s.havoc
+      ? '<button class="act-btn act-util" data-undertow="' +
+        (s.discipline ? 'Discipline' : 'Tactics') +
+        '"><strong>Abilities</strong><small>· Skills and tactics</small></button>'
+      : '') +
     s.belt
       .map((id, i) =>
         button(
@@ -552,13 +616,23 @@ function play(a) {
     hp = s.hp,
     targetsBefore = s.foes.map((f) => [f, f.hp, f.pos])
   const depth = s.depth
+  const floor = s.voyage?.floor
+  const below = s.voyage?.below
   act(s, a)
-  if (s.depth !== depth || wasBranch !== !!s.branch) {
+  const changed =
+    s.depth !== depth ||
+    wasBranch !== !!s.branch ||
+    floor !== s.voyage?.floor ||
+    below !== s.voyage?.below
+  if (changed) {
+    stopHoldStep()
     minimapHover = -1
     tab = 'Inn'
     checkpoint()
   }
   if ((a === 'Depart' || a === 'Create') && s.turn === 0) checkpoint()
+  if (typeof a === 'number' && turn !== s.turn && from === s.pos && !changed)
+    music.parry()
   render()
   if (wasTown !== s.town || s.end) window.scrollTo(0, 0)
   if (
@@ -571,7 +645,7 @@ function play(a) {
     assetsReady &&
     s.turn !== turn &&
     spells.some(([name]) => a === name) &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
+    !still()
   ) {
     impact(ctx, s, a, points)
   } else if (
@@ -579,9 +653,8 @@ function play(a) {
     s.turn !== turn &&
     !s.town &&
     !s.end &&
-    s.depth === depth &&
-    wasBranch === !!s.branch &&
-    !matchMedia('(prefers-reduced-motion: reduce)').matches
+    !changed &&
+    !still()
   ) {
     const hits = targetsBefore
       .filter(([f, old]) => f.hp < old)
@@ -605,12 +678,14 @@ function walk(goal) {
   const danger = () => s.foes.some((f) => path(s, f.pos, s.pos).length <= 5)
   const stop =
     danger() ||
+    warning(s) ||
+    hazards(s).some((h) => h.pos === next) ||
     s.terrain[next] ||
     s.traps.includes(next) ||
     s.loot[next] ||
     s.map[next] === '>'
   play(next - s.pos)
-  if (!stop && !danger() && s.pos !== goal)
+  if (!stop && !warning(s) && !danger() && s.pos !== goal)
     timer = setTimeout(() => walk(goal), 150)
 }
 function cell(e, el = map) {
@@ -634,7 +709,7 @@ function describe(i) {
       (s.traps.includes(i)
         ? 'Spike trap'
         : s.map[i] === '>'
-          ? s.depth === 11 && !s.branch && !s.custom
+          ? finalBeacon(s)
             ? 'Beacon torch'
             : 'Stairs'
           : null)
@@ -645,19 +720,17 @@ function describe(i) {
   return (
     s.end ||
     (f
-      ? (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]) +
-        ' · ' +
-        f.hp +
-        ' HP · ' +
-        monsters[f.type][4]
-      : label(s, s.loot[i]) ||
+      ? foeTitle(f) + ' · ' + f.hp + ' HP · ' + monsters[f.type][4]
+      : hazards(s).find((h) => h.pos === i)?.description ||
+        (s.voyage?.bell === i && 'Bronze bell · Call the sailor aboard') ||
+        label(s, s.loot[i]) ||
         (s.terrain[i] !== 'cache' || s.charted.includes(i)
           ? s.terrain[i]
           : null) ||
         (s.traps.includes(i)
           ? 'Spike trap'
           : s.map[i] === '>'
-            ? s.depth === 11 && !s.branch && !s.custom
+            ? finalBeacon(s)
               ? 'Beacon torch'
               : 'Stairs'
             : hint()))
@@ -783,6 +856,7 @@ function stepBlocked() {
   return (
     s.town ||
     s.end ||
+    warning(s) ||
     document.querySelector('dialog[open]') ||
     s.foes.some((f) => distance(s.pos, f.pos) <= 1)
   )
@@ -881,6 +955,11 @@ for (const dlg of document.querySelectorAll('dialog')) {
 }
 
 document.addEventListener('click', (e) => {
+  const undertowButton = e.target.closest('[data-undertow]')
+  if (undertowButton) {
+    openUndertow(undertowButton.dataset.undertow)
+    return
+  }
   if (e.target.closest('#quickStory')) {
     closeDrawer()
     openCoast()
@@ -1029,6 +1108,11 @@ document.addEventListener('keydown', (e) => {
     e.target.closest?.('input, textarea, select')
   )
     return
+  if (lower === 'u' && !e.repeat && !s.daily && !s.custom) {
+    e.preventDefault()
+    openUndertow(s.town ? 'Passage' : s.discipline ? 'Discipline' : 'Tactics')
+    return
+  }
   if ((lower === 'i' || lower === 'c') && !e.repeat) {
     e.preventDefault()
     const target = lower === 'i' ? 'inventory' : 'hero'
@@ -1066,7 +1150,7 @@ function current() {
   } catch {}
   return bundle(s, cp?.world === s.world ? init(cp) : null)
 }
-saves(
+const snapshot = saves(
   current,
   (data) => {
     clearTimeout(timer)
@@ -1079,6 +1163,16 @@ saves(
     window.scrollTo(0, 0)
   },
   () => clearTimeout(timer),
+)
+const openUndertow = undertow(
+  () => s,
+  play,
+  () => {
+    clearTimeout(timer)
+    stopHoldStep()
+    closeDrawer()
+  },
+  snapshot,
 )
 let tab = 'Inn'
 function checkpoint() {
@@ -1145,6 +1239,7 @@ async function newGame(action = '', draft = '') {
     enter(s, 0)
     s.town = true
   }
+  inherit(last, s)
   checkpoint()
   render()
   if (!s.created) creator.focus()
@@ -1170,23 +1265,25 @@ function hub() {
     $('hub').innerHTML =
       art +
       '<article class="end-card"><h2>' +
-      (s.hp && !s.custom
+      (s.hp && !s.custom && !s.voyage
         ? (endings[life.ending]?.[1] ?? 'The lens awaits')
         : objective(s)) +
       '</h2><p>' +
-      (s.hp
-        ? s.custom
-          ? 'Trial complete.'
-          : (endings[life.ending]?.[2] ??
-            'Open Story to decide the fate of both shores.')
-        : 'The tide claims another warden. The beacon waits in the dark.') +
+      (s.hp && s.voyage
+        ? escapeHtml(voyageStatus(s))
+        : s.hp
+          ? s.custom
+            ? 'Trial complete.'
+            : (endings[life.ending]?.[2] ??
+              'Open Story to decide the fate of both shores.')
+          : 'The tide claims another warden. The beacon waits in the dark.') +
       '</p><div class="end-stats"><span>Level ' +
       s.level +
       '</span><span>' +
       s.kills +
       ' slain</span><span>' +
-      s.rescues.length +
-      ' / 3 rescued</span><span>' +
+      (s.voyage ? s.voyage.saved + ' sailors' : s.rescues.length + ' / 3') +
+      ' rescued</span><span>' +
       s.turn +
       ' turns</span><span>Seed ' +
       s.world +
@@ -1325,19 +1422,21 @@ function hub() {
       ? '<span class="mode-tag">Daily ' + escapeHtml(s.daily) + '</span> '
       : '') +
     (s.cycle ? '<span class="mode-tag">NG+' + s.cycle + '</span> ' : '') +
-    (s.custom
-      ? 'Custom trial. Collect the ember and reach the stairs.'
-      : unlocked(s)
-        ? [
-            'A silent ship has returned carrying the dead. Open Story to continue the investigation.',
-            'Smoke rises from the abbey furnace in High Tor. Open Story to follow the trail.',
-            'The Winter Court has called your name. Open Story to answer the summons.',
-            'The drowned have convened beneath the swell. Open Story to face their parliament.',
-            'A brass clock ticks inside the Drowned Keep. Open Story before the last forty seconds run out.',
-          ][scenes[coast(s).choices.length]?.[0] ?? 0]
-        : s.depth % 4 === 0
-          ? lore[region]
-          : rumours[s.depth]) +
+    (s.voyage
+      ? escapeHtml(voyageStatus(s))
+      : s.custom
+        ? 'Custom trial. Collect the ember and reach the stairs.'
+        : unlocked(s)
+          ? [
+              'A silent ship has returned carrying the dead. Open Story to continue the investigation.',
+              'Smoke rises from the abbey furnace in High Tor. Open Story to follow the trail.',
+              'The Winter Court has called your name. Open Story to answer the summons.',
+              'The drowned have convened beneath the swell. Open Story to face their parliament.',
+              'A brass clock ticks inside the Drowned Keep. Open Story before the last forty seconds run out.',
+            ][scenes[coast(s).choices.length]?.[0] ?? 0]
+          : s.depth % 4 === 0
+            ? lore[region]
+            : rumours[s.depth]) +
     '</p>' +
     choose +
     '<div class="departure">' +
@@ -1347,13 +1446,16 @@ function hub() {
     (!s.started && !s.custom && !s.cycle
       ? '<button type="button" class="btn-subtle" data-edit-hero>Character creation</button>'
       : '') +
+    (!s.daily && !s.custom && !s.branch
+      ? '<button type="button" data-undertow="Passage">The Undertow</button>'
+      : '') +
     button(
       'Depart',
       s.custom
         ? 'Enter trial →'
         : s.branch
           ? 'Resume branch →'
-          : 'Enter ' + floors[s.depth] + ' →',
+          : 'Enter ' + (s.voyage ? voyageTitle(s) : floors[s.depth]) + ' →',
       '',
       false,
       'btn-depart',
@@ -1383,6 +1485,7 @@ panels(
   render,
   () => clearTimeout(timer),
   newGame,
+  openUndertow,
 )
 $('pack').ondragover = (e) => e.preventDefault()
 $('pack').ondrop = (e) => {
@@ -1390,7 +1493,36 @@ $('pack').ondrop = (e) => {
   const slot = e.dataTransfer.getData('text/plain')
   if (Object.hasOwn(s.gear, slot)) play(slot)
 }
+$('policyButton').onclick = async () => {
+  const el = $('policyText')
+  el.hidden = !el.hidden
+  $('policyButton').setAttribute('aria-expanded', String(!el.hidden))
+  if (el.hidden || el.childElementCount) return
+  try {
+    const response = await fetch('./privacy.html')
+    if (!response.ok) throw Error()
+    const page = new DOMParser().parseFromString(
+      await response.text(),
+      'text/html',
+    )
+    el.replaceChildren(
+      ...[...page.querySelectorAll('main h2,main p')].map((part) => {
+        const result = document.createElement(part.tagName)
+        result.textContent = part.textContent.trim().replace(/\s+/g, ' ')
+        return result
+      }),
+    )
+  } catch {
+    el.textContent =
+      'Privacy policy unavailable. Reopen the guide when the game files are ready.'
+  }
+}
 render()
+androidLifecycle(() => {
+  clearTimeout(timer)
+  stopHoldStep()
+  persist()
+})
 controller(
   () => s,
   play,
@@ -1412,7 +1544,9 @@ try {
   console.error(error)
 }
 
-if ('serviceWorker' in navigator) {
+if (window.beaconDesktop || window.Capacitor?.isNativePlatform?.()) {
+  $('offline').textContent = 'Installed offline'
+} else if ('serviceWorker' in navigator) {
   navigator.serviceWorker
     .register('./sw.js')
     .then(() => navigator.serviceWorker.ready)
