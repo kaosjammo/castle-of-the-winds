@@ -1,7 +1,7 @@
-import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=6.6'
-import { startBase, capacity } from './adventure.mjs?v=6.6'
-import { act, roles, attrs, stats } from './game.mjs?v=6.6'
-import { backgrounds } from './codex.mjs?v=5.4'
+import { portraits, portraitNames, portraitPos } from './portraits.mjs?v=7.0'
+import { startBase, capacity } from './adventure.mjs?v=7.0'
+import { act, roles, attrs, stats } from './game.mjs?v=7.0'
+import { backgrounds } from './codex.mjs?v=7.0'
 
 const $ = (id) => document.getElementById(id)
 
@@ -355,6 +355,16 @@ export function creation(
                 >
                   <strong>Ironman</strong>
                   <small>No floor retries. Every descent carries final stakes.</small>
+                </button>
+                <button type="button" class="rpg-card rpg-card-compact"
+                  data-create="mode:Classic" aria-pressed="${s.mode === 'Classic'}">
+                  <strong>Classic</strong>
+                  <small>Harder blows. Retry from the start of a floor.</small>
+                </button>
+                <button type="button" class="rpg-card rpg-card-compact"
+                  data-create="mode:Mayhem" aria-pressed="${s.mode === 'Mayhem'}">
+                  <strong>Mayhem</strong>
+                  <small>Enemy hordes, unstable magic and more legendary loot.</small>
                 </button>
               </div>
             </div>

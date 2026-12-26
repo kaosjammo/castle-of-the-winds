@@ -1,4 +1,4 @@
-import { distance } from './adventure.mjs?v=6.6'
+import { distance } from './adventure.mjs?v=7.0'
 
 const names = {
   harbour: 'The Empty Ships',
@@ -11,6 +11,7 @@ export function score(get) {
   const button = document.getElementById('sound')
   const listen = document.getElementById('listenScore')
   const tracks = new Map()
+  let steel
   let enabled = false,
     current = '',
     frame,
@@ -84,6 +85,13 @@ export function score(get) {
   return {
     update,
     on: () => enabled,
+    parry() {
+      if (!enabled || document.hidden) return
+      steel ??= new Audio('parry.mp3')
+      steel.volume = 0.22
+      steel.currentTime = 0
+      steel.play().catch(() => {})
+    },
     toggle() {
       enabled = !enabled
       update()

@@ -1,8 +1,8 @@
-import { ask } from './prompts.mjs?v=6.5'
-import { task, follow } from './errands.mjs?v=6.6'
-import { letters, answer, farewell } from './memories.mjs?v=6.6'
-import { atmosphere } from './cinema.js?v=5.4'
-import { stats } from './game.mjs?v=6.6'
+import { ask } from './prompts.mjs?v=7.0'
+import { task, follow } from './errands.mjs?v=7.0'
+import { letters, answer, farewell } from './memories.mjs?v=7.0'
+import { atmosphere } from './cinema.js?v=7.0'
+import { stats } from './game.mjs?v=7.0'
 import {
   outings,
   outing,
@@ -34,8 +34,8 @@ import {
   calendar,
   seasons,
   location,
-} from './story.mjs?v=6.6'
-import { towns, floors } from './world.mjs?v=6.6'
+} from './story.mjs?v=7.0'
+import { towns, floors } from './world.mjs?v=7.0'
 const $ = (id) => document.getElementById(id)
 const button = (a, t, disabled = false) =>
   `<button data-life="${a}" ${disabled ? 'disabled' : ''}>${t}</button>`
@@ -294,7 +294,7 @@ export function living(get, render, pause, current, music) {
         : b.quest === 1
           ? b.clue
             ? button('deliver:' + i, 'Hand over the find')
-            : s.end
+            : s.end || t.paused
               ? ''
               : button(
                   'track:' + i,

@@ -1,7 +1,8 @@
-import { width, height } from './world.mjs?v=6.6'
-import { view, distance } from './adventure.mjs?v=6.6'
-import { monsters } from './game.mjs?v=6.6'
-import { marker } from './errands.mjs?v=6.6'
+import { finalBeacon } from './visuals.mjs?v=7.0'
+import { width, height } from './world.mjs?v=7.0'
+import { view, distance } from './adventure.mjs?v=7.0'
+import { monsters } from './game.mjs?v=7.0'
+import { marker } from './errands.mjs?v=7.0'
 
 const terrainColours = {
   water: '#2b7da8',
@@ -19,6 +20,11 @@ export function isDisguisedMimic(s, f) {
   return (
     monsters[f.type]?.[1] === 20 &&
     !f.mark &&
+    !f.pursuer &&
+    !f.rivalName &&
+    f.raid == null &&
+    f.captor == null &&
+    !f.omen &&
     !s.effects?.sight &&
     distance(s.pos, f.pos) > 1
   )
@@ -114,9 +120,7 @@ export function minimapSnapshot(s) {
     const f = foesByPos.get(i)
     const disguised = f ? isDisguisedMimic(s, f) : false
     const foe =
-      f && !disguised
-        ? { mark: Boolean(f.mark), ice: Boolean(f.ice) }
-        : null
+      f && !disguised ? { mark: Boolean(f.mark), ice: Boolean(f.ice) } : null
     const rawLoot = s?.loot?.[i]
     const loot =
       rawLoot === 'Ember'
@@ -151,7 +155,7 @@ export function minimapSnapshot(s) {
     percent: total ? Math.round((explored / total) * 100) : 0,
     clue,
     exitUnlocked: s?.remaining === 0,
-    finalBeacon: s?.depth === 11 && !s?.branch && !s?.custom,
+    finalBeacon: !!s && finalBeacon(s),
     ward: Boolean(s?.ward),
     cells,
   }
@@ -190,8 +194,7 @@ export function drawMinimap(ctx, s, options = {}) {
         ctx.fillRect(px, py, tx, 2)
       if (row < height - 1 && cells[i + width]?.kind === 'floor')
         ctx.fillRect(px, py + ty - 2, tx, 2)
-      if (col > 0 && cells[i - 1]?.kind === 'floor')
-        ctx.fillRect(px, py, 2, ty)
+      if (col > 0 && cells[i - 1]?.kind === 'floor') ctx.fillRect(px, py, 2, ty)
       if (col < width - 1 && cells[i + 1]?.kind === 'floor')
         ctx.fillRect(px + tx - 2, py, 2, ty)
       continue

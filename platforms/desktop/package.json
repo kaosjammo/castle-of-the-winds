@@ -1,0 +1,27 @@
+{
+  "name": "last-beacon-desktop",
+  "productName": "The Last Beacon",
+  "description": "An offline dungeon RPG for desktop and Steam Deck",
+  "author": "Kaosjammo",
+  "license": "MIT",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test desktop.test.cjs",
+    "smoke": "node smoke.mjs",
+    "package": "node package.mjs",
+    "archive": "python3 archive.py"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "20.3.1",
+    "@resvg/resvg-js": "2.6.2",
+    "electron": "45.8.2",
+    "steam-bridge": "0.4.17"
+  }
+}

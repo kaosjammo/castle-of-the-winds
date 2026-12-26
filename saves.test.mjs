@@ -50,8 +50,8 @@ test('each spell can be cast and saved including ongoing effects', async () => {
     assert.equal(s.turn, 1, name)
     assert.deepEqual((await decode(await code(bundle(s)))).state, s, name)
   }
-  assert.equal(Object.keys(magic).length, 48)
-  assert.equal(Object.keys(monsters).length, 68)
+  assert.equal(Object.keys(magic).length, 144)
+  assert.ok(Object.keys(monsters).length >= 242)
 })
 test('campaign floor memory survives re-entry, save codes, branch exit and travel', async () => {
   const s = fresh(712)
@@ -151,7 +151,7 @@ test('all item, monster and spell catalogues are reachable by the renderer', () 
       ([, sprite]) => Number.isInteger(sprite) && sprite >= 0 && sprite < 28,
     ),
   )
-  assert.equal(new Set(spells.map(([id]) => id)).size, 58)
+  assert.equal(new Set(spells.map(([id]) => id)).size, 154)
 })
 
 import { saveLocation } from './play/saves.mjs'
@@ -163,4 +163,33 @@ test('slot summaries distinguish town, main floor and optional branches', () => 
   act(s, 'Return')
   act(s, 'Depart')
   assert.equal(saveLocation(s), 'The Salt Vault')
+})
+
+test('Retry and portable saves only accept a living checkpoint on the current route and floor', async () => {
+  const s = fresh(42)
+  act(s, 'Create')
+  const coast = structuredClone(s)
+  act(s, 'Voyage:campaign')
+  const valid = structuredClone(s)
+  assert.equal(bundle(s, valid).checkpoint, valid)
+  for (const cp of [
+    coast,
+    { ...valid, voyage: { ...valid.voyage, kind: 'abyss' } },
+    { ...valid, voyage: { ...valid.voyage, floor: 3 } },
+    { ...valid, voyage: { ...valid.voyage, below: true } },
+    { ...valid, hp: 0 },
+  ])
+    assert.equal(bundle(s, cp).checkpoint, null)
+  const stale = { ...bundle(s), checkpoint: coast }
+  assert.equal((await decode(await code(stale))).checkpoint, null)
+  assert.equal(JSON.parse(await backup(stale)).data.checkpoint, null)
+  const legacy = JSON.stringify(stale)
+  const hash = Buffer.from(
+    await crypto.subtle.digest('SHA-256', new TextEncoder().encode(legacy)),
+  ).toString('hex')
+  const loaded = await decode(JSON.stringify({ data: stale, hash }))
+  assert.equal(loaded.checkpoint, null)
+  assert.deepEqual(loaded.state, s)
+  act(coast, 'Branch')
+  assert.equal(bundle(coast, fresh(42)).checkpoint, null)
 })

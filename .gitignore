@@ -25,3 +25,8 @@ npm-debug.log*
 # Test artifacts
 test-results/
 playwright-report/
+
+# Android signing keys
+*.jks
+*.keystore
+*.p12

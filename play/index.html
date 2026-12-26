@@ -10,11 +10,14 @@
     rel="icon"
     href="icon.svg"
   /><meta name="theme-color" content="#0b0d12" />
-  <link rel="stylesheet" href="style.css?v=6.7" />
+  <link rel="stylesheet" href="style.css?v=7.0" />
+  <link rel="stylesheet" href="field-guide.css?v=7.0" />
+  <link rel="stylesheet" href="undertow.css?v=7.0" />
   <main>
     <div id="creator" hidden></div>
     <div id="gameShell">
       <header class="topbar">
+        <button id="storageWarning" type="button" aria-live="assertive" hidden></button>
         <div class="brand">
           <span class="beacon-emblem" aria-hidden="true">
             <svg viewBox="0 0 32 32">
@@ -46,6 +49,7 @@
         </div>
         <nav id="topNav" class="top-nav" aria-label="Game menus">
           <button id="coast" class="nav-story">Living Coast</button
+          ><button id="openUndertow" data-undertow="Passage">Undertow</button
           ><button id="journal">Journal</button
           ><button id="tools">Adventure</button
           ><button id="manage">Saves</button><button id="help">Guide</button
@@ -279,6 +283,17 @@
         <h2>Into the Keep</h2>
         <button class="close" aria-label="Close">✕</button>
       </div>
+      <button type="button" id="policyButton" aria-expanded="false" aria-controls="policyText">Privacy policy</button>
+      <section id="policyText" hidden></section>
+      <h3>The Undertow</h3>
+      <p>In town, choose <strong>The Undertow</strong> to take your hero on a
+        second campaign or enter the endless Abyss. A save keeps the original
+        route. On the voyage, rescue sailors at bronze bells, hunt the creatures
+        that follow your boat and search walls for missing pages.</p>
+      <p>Press U or open Adventure → Character → The Undertow. Choose a
+        discipline in town and use its abilities in battle. A red bell calls a
+        siege. Fire can detonate powder barrels and lightning travels through
+        water. Both can hurt you. Step off cracked ground before it falls.</p>
       <h3>Controller · Steam layout</h3>
       <p>Press any button once to show the controls. Use the D-pad or left
         stick to move or attack. Release between turns. A waits, X searches,
@@ -414,5 +429,18 @@
     <h2>The Living Coast</h2>
     <div id="lifeBody"></div>
   </dialog>
-  <script type="module" src="ui.js?v=6.7"></script>
+  <dialog id="undertow" aria-labelledby="undertowName">
+    <header>
+      <div><h2 id="undertowName">The Undertow</h2><small id="undertowVitals"></small></div>
+      <button id="leaveUndertow" class="close" aria-label="Close the Undertow">✕</button>
+    </header>
+    <nav id="undertowTabs" aria-label="Voyage and abilities"></nav>
+    <article>
+      <h3 id="undertowTitle"></h3>
+      <p id="undertowText"></p>
+      <p id="undertowFeedback" role="status"></p>
+      <div id="undertowOptions"></div>
+    </article>
+  </dialog>
+  <script type="module" src="ui.js?v=7.0"></script>
 </html>

@@ -1,5 +1,5 @@
-import { width, floors, towns } from './world.mjs?v=6.6'
-import { people, coast, bond, places, social } from './story.mjs?v=6.6'
+import { width, floors, towns } from './world.mjs?v=7.0'
+import { people, coast, bond, places, social } from './story.mjs?v=7.0'
 
 // The first clue sits in a street. The next is hidden by one of the two
 // permanent chest landmarks. A breached wall cannot move a clue.
@@ -333,7 +333,9 @@ export function task(s, i) {
     row = trails[i]
   if (!row || b.quest >= 3) return
   const depth = p.town * 4 + (i % 4)
+  const paused = !!s.voyage && b.quest === 1 && !b.clue
   return {
+    paused,
     place: row[0],
     label: row[1],
     object: row[2],
@@ -342,13 +344,17 @@ export function task(s, i) {
     ready: b.friend >= 2 + 3 * b.quest,
     goal: [
       row[1] + ' · ' + places[row[0]] + ', ' + towns[p.town],
-      'Find ' +
-        row[2] +
-        ' on floor ' +
-        (1 + depth) +
-        ' · ' +
-        floors[depth] +
-        '. Search beside the gold diamond.',
+      paused
+        ? 'This clue is on the coast. Load “Before the voyage” in Saves to search ' +
+          floors[depth] +
+          '.'
+        : 'Find ' +
+          row[2] +
+          ' on floor ' +
+          (1 + depth) +
+          ' · ' +
+          floors[depth] +
+          '. Search beside the gold diamond.',
       'Decide with ' + p.name + ' what happens next.',
     ][b.quest],
   }
@@ -356,7 +362,7 @@ export function task(s, i) {
 export function marker(s) {
   const c = s.coast,
     i = c?.tracking
-  if (i == null || s.branch || s.custom || s.end) return -1
+  if (i == null || s.voyage || s.branch || s.custom || s.end) return -1
   const b = c.bonds[i]
   if (!b || b.quest !== 1 || b.clue || s.depth !== task(s, i).depth) return -1
   return i % 2 ? s.map.indexOf('C') : s.map.lastIndexOf('C')
@@ -391,7 +397,7 @@ export function follow(s, i, a, place) {
     (i === 12 && !c.secret)
   )
     return ''
-  if (a === 'track' && b.quest === 1 && !b.clue && !s.end) {
+  if (a === 'track' && !t.paused && b.quest === 1 && !b.clue && !s.end) {
     c.tracking = i
     return t.goal
   }

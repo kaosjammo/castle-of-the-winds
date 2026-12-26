@@ -1,9 +1,24 @@
-import { marker } from './errands.mjs?v=6.6'
-import { view, distance } from './adventure.mjs?v=6.6'
+import { hazards } from './havoc.mjs?v=7.0'
+import { voyageTint } from './voyage.mjs?v=7.0'
+import { echoPosition } from './disciplines.mjs?v=7.0'
+import { magic } from './codex.mjs?v=7.0'
+import {
+  creatureFilter,
+  finalBeacon,
+  foeDetails,
+  pennant,
+  still,
+  terrainTile,
+  warningSigns,
+  warningMark,
+} from './visuals.mjs?v=7.0'
+import { isDisguisedMimic } from './minimap.mjs?v=7.0'
+import { marker } from './errands.mjs?v=7.0'
+import { view, distance } from './adventure.mjs?v=7.0'
 export const sheet = new Image()
 sheet.src = 'beasts.png'
-import { width, chapter } from './world.mjs?v=6.6'
-import { monsters, item } from './game.mjs?v=6.6'
+import { width, chapter } from './world.mjs?v=7.0'
+import { monsters, item } from './game.mjs?v=7.0'
 const gear = new Image()
 gear.src = 'items.png'
 const atlas = new Image(),
@@ -40,13 +55,48 @@ function glow(ctx, i, r, colour) {
   ctx.fillStyle = g
   ctx.fillRect(a - r, b - r, r * 2, r * 2)
 }
-export function draw(ctx, s, dx = 0, dy = 0) {
+function piece(ctx, i, id, scale, image = atlas, dx = 0, dy = 0) {
+  const w = size * scale
+  ctx.save()
+  ctx.shadowColor = 'black'
+  ctx.shadowBlur = 7
+  ctx.shadowOffsetY = 5
+  sprite(ctx, id, x(i) + 40 - w / 2 + dx, y(i) + 76 - w + dy, w, w, image)
+  ctx.restore()
+}
+
+export function draw(ctx, s) {
+  paint(ctx, s, true)
+}
+
+function paint(ctx, s, hero) {
   cancelAnimationFrame(animation)
   const map = s.map,
     lights = []
+  const visible = view(s)
+  const seen = new Set([...s.seen, ...s.charted])
+  const entries = [...hazards(s)]
+  if (s.voyage?.bell >= 0) entries.push({ pos: s.voyage.bell, kind: 'rescue' })
+  const echo = echoPosition(s)
+  const signs = warningSigns(
+    entries,
+    visible,
+    new Set([
+      s.pos,
+      echo,
+      map.indexOf('>'),
+      ...s.traps,
+      ...s.foes.map((f) => f.pos),
+      ...Object.keys(s.loot).map(Number),
+      ...Object.keys(s.glyphs).map(Number),
+    ]),
+  )
   ctx.save()
   ctx.imageSmoothingQuality = 'high'
+  ctx.fillStyle = '#050608'
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   for (let i = 0; i < map.length; i++) {
+    if (!visible.has(i) && !seen.has(i)) continue
     const a = x(i),
       b = y(i),
       u = ((i * 7) % 4) * 156,
@@ -89,6 +139,7 @@ export function draw(ctx, s, dx = 0, dy = 0) {
         ctx.fillStyle = '#9a886d'
         ctx.fillRect(a, b + 10, 80, 2)
         if (i % 4 === 2 || i === 4) lights.push(i)
+        else if (s.voyage && i % 3 === 0) pennant(ctx, s.voyage.floor, a, b)
       }
     } else {
       ctx.drawImage(
@@ -123,44 +174,24 @@ export function draw(ctx, s, dx = 0, dy = 0) {
       if (i % 13 === 5 && map[i] === '.') sprite(ctx, 11, a + 7, b + 24, 46)
     }
   }
-  ctx.fillStyle = ['#0609126b', '#0a365c72', '#5c160f62'][chapter(s)]
+  ctx.fillStyle =
+    voyageTint(s) ?? ['#0609126b', '#0a365c72', '#5c160f62'][chapter(s)]
   ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
   ctx.globalCompositeOperation = 'screen'
   for (const i of lights) glow(ctx, i, 205, '#ff871cb0')
-  glow(ctx, s.pos, 252, '#e3ae623f')
+  for (const { pos, kind } of signs) {
+    if (kind === 'shock') glow(ctx, pos, 94, '#57baff88')
+    if (kind === 'fire') glow(ctx, pos, 115, '#fa641caa')
+    if (kind === 'rescue') glow(ctx, pos, 106, '#ffda6688')
+  }
+  glow(ctx, s.pos, 284, s.ward ? '#93ddff55' : '#f6b56142')
   ctx.globalCompositeOperation = 'source-over'
   for (const i of lights) sprite(ctx, 8, x(i) + 15, y(i) + 3, 50, 76)
-  function piece(i, id, scale, image = atlas) {
-    const w = 80 * scale
-    ctx.save()
-    ctx.shadowColor = 'black'
-    ctx.shadowBlur = 7
-    ctx.shadowOffsetY = 5
-    sprite(ctx, id, x(i) + 40 - w / 2, y(i) + 76 - w, w, w, image)
-    ctx.restore()
-  }
-  const visible = view(s)
-  const seen = new Set([...s.seen, ...s.charted])
   for (const [key, kind] of Object.entries(s.terrain)) {
     const i = Number(key)
     if (kind === 'cache' && !s.charted.includes(i)) continue
-    const [colour, symbol] = {
-      water: ['#23729d', '≈'],
-      oil: ['#1a161a', '●'],
-      ice: ['#71b3d9', '❄'],
-      lava: ['#b6390c', '≈'],
-      plate: ['#72634d', '◇'],
-      cache: ['#907737', '✧'],
-      vault: ['#765329', '⚿'],
-      lever: ['#645139', '⚒'],
-      rubble: ['#484444', '▲'],
-    }[kind]
-    ctx.fillStyle = colour
-    ctx.fillRect(x(i) + 5, y(i) + 5, 70, 70)
-    ctx.font = 'bold 44px Georgia'
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#ecd5a1'
-    ctx.fillText(symbol, x(i) + 40, y(i) + 55)
+    if (visible.has(i) || seen.has(i))
+      terrainTile(ctx, s.terrain, i, x(i), y(i), width)
   }
   for (const key of Object.keys(s.glyphs)) glow(ctx, +key, 64, '#fb621aff')
   for (const i of s.traps) {
@@ -175,56 +206,61 @@ export function draw(ctx, s, dx = 0, dy = 0) {
   }
   const exit = map.indexOf('>')
   if (!s.remaining) glow(ctx, exit, 110, '#ffd767a8')
-  piece(exit, s.depth === 11 ? 8 : 9, 1)
+  piece(ctx, exit, finalBeacon(s) ? 8 : 9, 1)
   for (const [key, name] of Object.entries(s.loot)) {
     const i = Number(key)
     if (name === 'Survivor') {
       glow(ctx, i, 100, '#38adffb0')
       ctx.save()
       ctx.filter = 'hue-rotate(180deg)'
-      piece(i, 8, 0.9)
+      piece(ctx, i, 8, 0.9)
       ctx.restore()
     } else if (name === 'Ember') {
       glow(ctx, i, 84, '#fc8f2288')
-      piece(i, 10, 0.7)
-    } else if (map[i] === 'C') piece(i, 7, 0.83)
+      piece(ctx, i, 10, 0.7)
+    } else if (map[i] === 'C') piece(ctx, i, 7, 0.83)
     else
       piece(
+        ctx,
         i,
         item(s, name)?.[3] ?? (name === 'Mana tonic' ? 13 : 14),
         0.55,
         gear,
       )
   }
+  if (echo != null && visible.has(echo)) {
+    ctx.save()
+    ctx.globalAlpha = 0.58
+    ctx.globalCompositeOperation = 'screen'
+    glow(ctx, echo, 89, '#83c9ffbf')
+    piece(ctx, echo, 0, 0.95)
+    ctx.restore()
+  }
   for (const f of s.foes) {
     if (!visible.has(f.pos)) continue
     const [, id] = monsters[f.type]
-    if (
-      id === 20 &&
-      !f.mark &&
-      !s.effects.sight &&
-      distance(s.pos, f.pos) > 1
-    ) {
-      piece(f.pos, 7, 0.85)
+    if (isDisguisedMimic(s, f)) {
+      piece(ctx, f.pos, 7, 0.85)
       continue
     }
-    ctx.save()
-    if (id >= 16)
-      ctx.filter = [
-        'none',
-        'hue-rotate(55deg)',
-        'hue-rotate(180deg)',
-        'grayscale(90%)',
-        'sepia(70%)',
-      ][monsters[f.type][6]]
     if (f.mark) {
-      glow(ctx, f.pos, 94, '#fb922277')
+      glow(ctx, f.pos, 94, f.phase >= 2 ? '#ff362eaa' : '#fb922277')
       ctx.strokeStyle = '#ffca54'
       ctx.lineWidth = 4
       ctx.strokeRect(x(f.pos) + 2, y(f.pos) + 2, 76, 76)
     }
-    piece(f.pos, id, f.mark ? 1.12 : id === 1 ? 0.76 : id === 6 ? 1.18 : 0.98)
+    if (f.burn) glow(ctx, f.pos, 70, '#f45612b0')
+    if (f.ice) glow(ctx, f.pos, 70, '#539fe2bc')
+    ctx.save()
+    if (id >= 16) ctx.filter = creatureFilter(monsters[f.type][6])
+    piece(
+      ctx,
+      f.pos,
+      id,
+      f.mark ? 1.12 : id === 1 ? 0.76 : id === 6 ? 1.18 : 0.98,
+    )
     ctx.restore()
+    foeDetails(ctx, f, x(f.pos), y(f.pos))
     ctx.fillStyle = '#100907'
     ctx.fillRect(x(f.pos) + 10, y(f.pos) + 72, 60, 8)
     ctx.fillStyle = f.ice ? '#88eaff' : '#df5543'
@@ -252,13 +288,47 @@ export function draw(ctx, s, dx = 0, dy = 0) {
   ctx.strokeStyle = s.ward ? '#a7deff' : '#f6d17b'
   ctx.lineWidth = 2
   ctx.strokeRect(x(s.pos) + 1, y(s.pos) + 1, 78, 78)
-  ctx.translate(dx, dy)
-  piece(s.pos, 0, 1.06)
+  if (hero) piece(ctx, s.pos, 0, 1.06)
+  for (const sign of signs) warningMark(ctx, sign, x(sign.pos), y(sign.pos))
   ctx.restore()
+  return signs
 }
 
-let animation
+// Reuse one off-screen canvas. A 400 ms hit should not repaint the entire
+// dungeon, its lighting, fog and every monster on every animation frame.
+let animation, backing
+function snapshot(ctx, s, walk) {
+  cancelAnimationFrame(animation)
+  backing ??= document.createElement('canvas')
+  if (
+    backing.width !== ctx.canvas.width ||
+    backing.height !== ctx.canvas.height
+  ) {
+    backing.width = ctx.canvas.width
+    backing.height = ctx.canvas.height
+  }
+  const copy = backing.getContext('2d')
+  if (walk) return paint(copy, s, false)
+  copy.drawImage(ctx.canvas, 0, 0)
+}
+
 export function impact(ctx, s, spell, points) {
+  if (still() || s.town || s.end) return
+  const visible = view(s)
+  points = points.filter((p) => visible.has(p))
+  if (!points.length) return
+  snapshot(ctx, s, false)
+  const kind = magic[spell]?.kind
+  const tones = {
+    fire: '#ff7225',
+    frost: '#77ceff',
+    heal: '#5bffaf',
+    regen: '#5bffaf',
+    shield: '#b99aff',
+    drain: '#c73461',
+    summon: '#a4d287',
+    armour: '#c6b687',
+  }
   const colour =
     {
       'Fire bolt': '#ff7225',
@@ -271,18 +341,39 @@ export function impact(ctx, s, spell, points) {
       'Stone skin': '#c6b687',
       Sunburst: '#ffc735',
       'Second wind': '#7ce6c9',
-    }[spell] ?? '#d3bef7'
+    }[spell] ??
+    tones[kind] ??
+    '#d3bef7'
   const start = performance.now(),
     turn = s.turn
-  cancelAnimationFrame(animation)
   function frame(now) {
     if (s.turn !== turn) return
-    const t = Math.min(1, (now - start) / 350)
-    draw(ctx, s)
-    if (t >= 1) return
+    const t = Math.max(0, Math.min(1, (now - start) / 320))
+    ctx.drawImage(backing, 0, 0)
+    if (t >= 1 || still()) return
     ctx.save()
     ctx.globalCompositeOperation = 'screen'
     ctx.globalAlpha = 1 - t
+    if (spell === 'Chain lightning') {
+      ctx.strokeStyle = '#c9e2ff'
+      ctx.lineWidth = 4 * (1 - t) + 1
+      ctx.beginPath()
+      let source = s.pos
+      for (const p of points) {
+        const a = x(source) + 40,
+          b = y(source) + 40
+        const dx = x(p) - x(source),
+          dy = y(p) - y(source)
+        ctx.moveTo(a, b)
+        for (let i = 1; i < 8; i++) {
+          const bend = Math.sin(i * 9 + p + t * 8) * (1 - t) * 14
+          ctx.lineTo(a + (dx * i) / 8 + bend, b + (dy * i) / 8 - bend)
+        }
+        ctx.lineTo(a + dx, b + dy)
+        source = p
+      }
+      ctx.stroke()
+    }
     for (const p of points) {
       glow(ctx, p, 60 + t * 85, colour)
       ctx.strokeStyle = colour
@@ -299,20 +390,36 @@ export function impact(ctx, s, spell, points) {
 
 // Interpolate only the displayed step. A new action immediately owns the canvas.
 export function motion(ctx, s, from, damage, hits) {
+  if (still() || s.town || s.end) return
+  const visible = view(s)
+  hits = hits.filter(([pos]) => visible.has(pos))
   const start = performance.now(),
     turn = s.turn
   const walk = from !== s.pos && distance(from, s.pos) === 1
-  if (!walk && !hits.length && !damage) return
-  const duration = hits.length || damage ? 410 : 120
+  if (!walk && !hits.length && damage <= 0) return
+  const signs = snapshot(ctx, s, walk)
+  const duration = hits.length || damage > 0 ? 410 : 120
   function frame(now) {
     if (turn !== s.turn) return
-    const t = Math.min(1, (now - start) / duration)
-    if (t === 1) {
-      draw(ctx, s)
-      return
+    const elapsed = Math.max(0, now - start)
+    const t = still() ? 1 : Math.min(1, elapsed / duration)
+    ctx.drawImage(backing, 0, 0)
+    if (walk) {
+      const step = t === 1 ? 0 : (1 - Math.min(1, elapsed / 120)) ** 2
+      piece(
+        ctx,
+        s.pos,
+        0,
+        1.06,
+        atlas,
+        (x(from) - x(s.pos)) * step,
+        (y(from) - y(s.pos)) * step,
+      )
+      for (const sign of signs)
+        if (sign.pos === s.pos || sign.pos === from)
+          warningMark(ctx, sign, x(sign.pos), y(sign.pos))
     }
-    const step = walk ? (1 - Math.min(1, (now - start) / 120)) ** 2 : 0
-    draw(ctx, s, (x(from) - x(s.pos)) * step, (y(from) - y(s.pos)) * step)
+    if (t === 1) return
     ctx.save()
     ctx.globalAlpha = Math.min(1, 2 - 2 * t)
     ctx.textAlign = 'center'

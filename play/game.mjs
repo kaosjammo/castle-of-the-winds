@@ -1,5 +1,18 @@
-import { searchTrail } from './errands.mjs?v=6.6'
-import { bond, coast, tick, people } from './story.mjs?v=6.6'
+import { recordPassage } from './journal.mjs?v=7.0'
+import * as arsenal from './arsenal.mjs?v=7.0'
+import * as disciplines from './disciplines.mjs?v=7.0'
+import * as frontier from './frontier.mjs?v=7.0'
+import * as settlers from './settlers.mjs?v=7.0'
+import * as havoc from './havoc.mjs?v=7.0'
+import {
+  embark,
+  descend,
+  voyageMonsters,
+  voyageTurn,
+  voyageTitle,
+} from './voyage.mjs?v=7.0'
+import { searchTrail } from './errands.mjs?v=7.0'
+import { bond, coast, tick, people } from './story.mjs?v=7.0'
 import {
   init,
   remember,
@@ -13,8 +26,8 @@ import {
   upkeep,
   extra,
   distance,
-} from './adventure.mjs?v=6.6'
-import { magic, beasts, tomes } from './codex.mjs?v=5.4'
+} from './adventure.mjs?v=7.0'
+import { magic, beasts, tomes } from './codex.mjs?v=7.0'
 import {
   generate,
   width,
@@ -24,9 +37,10 @@ import {
   objective,
   floors,
   towns,
-} from './world.mjs?v=6.6'
+} from './world.mjs?v=7.0'
 export const monsters = {
   ...beasts,
+  ...voyageMonsters,
   r: ['Grave rat', 1, 7, 3, 'Bites at close range'],
   s: ['Bone guard', 2, 16, 6, 'Blocks 2 melee damage'],
   a: ['Crypt spider', 4, 12, 4, 'Poisons for three turns'],
@@ -37,6 +51,7 @@ export const monsters = {
   k: ['Drowned king', 6, 92, 12, 'Every third blow deals 5 extra damage'],
 }
 export const items = {
+  ...arsenal.newItems,
   Widowfang: ['Weapon', 'Attack', 10, 9],
   Winterheart: ['Neck', 'Constitution', 7, 7],
   'Crown of dawn': ['Head', 'Intelligence', 10, 4],
@@ -102,6 +117,8 @@ export function stats(s) {
   v.HP = 14 + 4 * v.Constitution
   v.MP = 4 + 3 * v.Intelligence
   v.crit = Math.min(90, v.Dexterity * 4 + (s.role === 'Scout' ? 15 : 0))
+  arsenal.enhance(s, v)
+  disciplines.enhance(s, v)
   modify(s, v)
   return v
 }
@@ -121,13 +138,39 @@ export function label(s, id) {
       ? 'Sealed ' + items[r.name][0].toLowerCase() + ' #' + r.number
       : (r.cursed ? 'Cursed ' : '') + r.name
 }
+// Pass the same combat and reward rules to every expansion system. A voyage
+// first builds the underlying map, then calls prepare once its objectives exist.
+const api = Object.freeze({
+  enter,
+  stats,
+  note,
+  monsters,
+  items,
+  spells,
+  strike,
+  targets,
+  path,
+  prepare,
+})
+function prepare(s) {
+  if (!s.daily && !s.custom) {
+    arsenal.onFloor(s, api)
+    if (s.voyage) settlers.onFloor(s, api)
+    frontier.onFloor(s, api)
+    havoc.onFloor(s, api)
+  }
+  see(s)
+}
+export function inherit(previous, next) {
+  frontier.inherit(previous, next, api)
+}
 export function enter(s, depth) {
   init(s)
-  if (s.map && depth !== s.depth) {
+  if (!s.voyage && s.map && depth !== s.depth) {
     s.bounties[chapter(s)] = s.bounty
     remember(s)
   }
-  if (s.visited[depth]) {
+  if (!s.voyage && s.visited[depth]) {
     Object.assign(s, structuredClone(s.visited[depth]))
     s.depth = depth
     s.bounty = s.bounties[chapter(s)] ?? 0
@@ -141,6 +184,7 @@ export function enter(s, depth) {
   s.pos = map.indexOf('@')
   s.foes = []
   s.loot = {}
+  s.havoc = false
   s.traps = []
   s.remaining = depth % 4 === 2 ? 2 : 1
   s.ward = s.stone = 0
@@ -173,7 +217,9 @@ export function enter(s, depth) {
       'Starfall',
     ],
   ][act]
-  let number = depth * 2
+  let number = s.voyage
+    ? Object.values(s.relics).reduce((n, r) => Math.max(n, r.number), 24)
+    : depth * 2
   for (let i = 0; i < map.length; i++) {
     const mark = map[i] === '!'
     const type = mark ? (depth % 4 === 3 ? 'vhk'[act] : 'saw'[act]) : map[i]
@@ -204,7 +250,7 @@ export function enter(s, depth) {
     s.corpses = []
   }
   const ghost = s.history.findLast((h) => !h.alive && h.depth === depth)
-  if (ghost && !s.daily && !s.custom) {
+  if (ghost && !s.voyage && !s.daily && !s.custom) {
     const pos = [...s.map].findIndex(
       (c, i) =>
         c === '.' && distance(i, s.pos) > 5 && !s.loot[i] && !s.terrain[i],
@@ -225,8 +271,10 @@ export function enter(s, depth) {
     f.hp += s.cycle * 6 + (f.inherited?.length ?? 0) * 2
     f.max = f.hp
   }
-  see(s)
-  note(s, objective(s) + '.')
+  if (!s.voyage) {
+    prepare(s)
+    note(s, objective(s) + '.')
+  }
 }
 export function fresh(seed = Math.floor(Math.random() * 4294967296)) {
   const s = {
@@ -307,9 +355,15 @@ export function targets(s, range = 5) {
     .map((t) => t.f)
 }
 function strike(s, f, damage) {
+  // Cascades can remove a target which was alive when a spell began.
+  if (!s.foes.includes(f)) return
+  damage = arsenal.onHit(s, f, damage, api)
+  damage = disciplines.onHit(s, f, damage, api)
+  damage = havoc.onHit(s, f, damage, api)
   if (s.gear.Weapon === 'Widowfang' && f.hp <= damage)
     s.hp = Math.min(stats(s).HP, s.hp + 5)
-  const name = f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0]
+  const name =
+    f.rivalName || (f.ghost ? 'Echo of ' + f.ghost : monsters[f.type][0])
   f.hp -= damage
   note(s, name + ' takes ' + damage + ' damage.')
   if (f.hp > 0) return
@@ -320,7 +374,7 @@ function strike(s, f, damage) {
   }
   const xp = f.type === 'r' ? 5 : 10
   s.xp += xp
-  if (f.mark) s.remaining--
+  if (f.mark && s.remaining) s.remaining--
   s.corpses.push({ pos: f.pos, type: f.type })
   s.ore += Number(s.kills % 3 === 0)
   s.herbs += Number(s.kills % 2 === 0) + Number(s.talents.includes('Forager'))
@@ -341,6 +395,11 @@ function strike(s, f, damage) {
   }[f.type]
   if (!s.loot[f.pos] && s.map[f.pos] !== '>')
     s.loot[f.pos] = drop ?? (s.kills % 2 ? 'Mana tonic' : 'Healing flask')
+  arsenal.onKill(s, f, api)
+  disciplines.onKill(s, f, api)
+  frontier.onKill(s, f, api)
+  if (s.voyage) settlers.onKill(s, f, api)
+  havoc.onKill(s, f, api)
   note(s, name + ' slain. +' + xp + ' XP, +' + coins + ' gold.')
   if (s.xp >= 15 * s.level) {
     s.xp -= 15 * s.level++
@@ -386,11 +445,18 @@ function collect(s) {
   note(s, 'Recovered ' + label(s, name) + '.')
 }
 function enemies(s, v) {
+  arsenal.onTurn(s, api)
   if (s.poison) {
     s.hp--
     s.poison--
     note(s, 'Venom costs 1 health.')
   }
+  let killer
+  if (s.voyage) voyageTurn(s, api)
+  disciplines.onTurn(s, api)
+  frontier.onTurn(s, api)
+  if (s.voyage) settlers.onTurn(s, api)
+  havoc.onTurn(s, api)
   upkeep(s, v, strike)
   if (s.coast?.ally >= 0) {
     const victim = s.foes.find((f) => distance(s.pos, f.pos) <= 2)
@@ -424,6 +490,7 @@ function enemies(s, v) {
       f.ice--
       continue
     }
+    if (havoc.enemyAction(s, f, api)) continue
     const route = path(
       s,
       f.pos,
@@ -493,6 +560,7 @@ function enemies(s, v) {
           Math.floor((f.inherited?.length ?? 0) / 3) +
           pack +
           s.cycle +
+          Number(s.mode === 'Classic') +
           (tier === 4 ? 2 : 0) +
           (species === 7 && f.hp < f.max / 2 ? 3 : 0) +
           Math.floor(s.depth / 3) +
@@ -501,8 +569,9 @@ function enemies(s, v) {
           (s.stone ? 7 : 0) -
           (s.ward ? 4 : 0),
       )
+      if (s.hp > 0 && hit >= s.hp) killer = f
       s.hp -= hit
-      note(s, name + ' hits for ' + hit + '.')
+      note(s, (f.rivalName || name) + ' hits for ' + hit + '.')
     } else if (route.length && route.length <= (species === 10 ? 10 : 5))
       f.pos = route[0]
   }
@@ -522,10 +591,13 @@ function enemies(s, v) {
     s.mp = Math.min(v.MP, s.mp + 1)
   if (s.hp <= 0) {
     s.hp = 0
+    frontier.onDeath(s, killer, api)
     s.end =
       'You fell in ' +
-      floors[s.depth] +
-      '. Return to the last checkpoint or start again.'
+      (s.voyage ? voyageTitle(s) : floors[s.depth]) +
+      (s.mode === 'Ironman'
+        ? '. Your watch is over.'
+        : '. Return to the last checkpoint or start again.')
   }
 }
 export function act(s, a) {
@@ -533,11 +605,17 @@ export function act(s, a) {
   const turn = s.turn
   const life = coast(s)
   const depth = s.depth
+  const floor = s.voyage?.floor
+  if (!s.end) disciplines.beforeAction(s, a, api)
   perform(s, a)
-  life.furthest = Math.max(life.furthest, s.depth)
-  if (depth !== s.depth) tick(s)
+  if (!s.voyage) life.furthest = Math.max(life.furthest, s.depth)
+  if (depth !== s.depth || floor !== s.voyage?.floor) tick(s)
+  const v = stats(s)
+  s.hp = Math.min(v.HP, s.hp)
+  s.mp = Math.max(0, Math.min(v.MP, s.mp))
   if (s.turn !== turn && s.turn % 25 === 0) tick(s)
   if (s.turn !== turn || a === 'Depart' || a === 'Breach') see(s)
+  if (s.voyage) recordPassage(s)
   if (s.charted.length > 100) s.charted = [...new Set(s.charted)]
 }
 function perform(s, a) {
@@ -580,7 +658,37 @@ function perform(s, a) {
     }
     return
   }
+  if (
+    s.voyage &&
+    typeof a === 'string' &&
+    /^(Branch|Rumour|Travel|Visit)(:|$)/.test(a)
+  )
+    return note(s, 'The tide has closed the coast road.')
+  if (typeof a === 'string' && !s.daily && !s.custom) {
+    if (a === 'Voyage:campaign' || a === 'Voyage:abyss') {
+      if (s.town && !s.voyage && !s.branch) embark(s, a.split(':')[1], api)
+      return
+    }
+    if (
+      frontier.frontierAction(s, a, api) ||
+      (s.voyage && settlers.settlersAction(s, a, api)) ||
+      arsenal.forgeAction(s, a, api)
+    )
+      return
+    const move = disciplines.disciplineAction(s, a, api)
+    if (move === 'free') return
+    if (!s.town && (move === 'turn' || havoc.havocAction(s, a, api))) {
+      s.turn++
+      enemies(s, stats(s))
+      return
+    }
+  }
+  const branch = s.branch
   if (extra(s, a, note, stats)) {
+    if (!branch && s.branch) {
+      s.havoc = false
+      prepare(s)
+    }
     if (a === 'Search') {
       const clue = searchTrail(s)
       if (clue) note(s, clue)
@@ -633,7 +741,11 @@ function perform(s, a) {
       Math.min(5, Math.floor(s.mastery[school] / 8)) +
       (s.talents.includes('Archmage') ? 5 : 0) +
       (s.focus === school ? 3 : 0)
-    if (custom) cast(s, custom, foes, v, strike, path, note)
+    havoc.onCast(s, a, api)
+    if (custom) {
+      cast(s, custom, foes, v, strike, path, note)
+      arsenal.followThrough(s, custom, foes, api)
+    }
     if (
       ['Fire bolt', 'Spark', 'Inferno', 'Forked flame'].includes(a) &&
       foes[0]
@@ -722,7 +834,7 @@ function perform(s, a) {
             s.injury,
         ),
       )
-      if (species === 3 && f.hp > 3 && !f.split) {
+      if (species === 3 && f.hp > 3 && !f.split && !f.mark && !f.rivalName) {
         const pos = dirs
           .map((d) => f.pos + d)
           .find(
@@ -755,10 +867,11 @@ function perform(s, a) {
             : 'You disarm the spikes.',
         )
       }
-      if (s.map[s.pos] === '>') {
+      if (s.map[s.pos] === '>' && s.hp > 0) {
         if (s.remaining) note(s, objective(s) + ' first.')
         else {
           s.turn++
+          if (s.voyage) return descend(s, api)
           if (s.branch) {
             const c = chapter(s),
               prize = ['Widowfang', 'Winterheart', 'Crown of dawn'][c]
@@ -841,6 +954,7 @@ function trade(s, a) {
     return
   }
   if (a === 'Depart') {
+    if (!s.havoc && s.mode === 'Mayhem') prepare(s)
     s.created = true
     s.started = true
     s.town = false

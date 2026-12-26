@@ -290,7 +290,7 @@ export function coast(s) {
 export function unlocked(s) {
   const c = coast(s)
   return (
-    !s.custom &&
+    !s.custom && !s.voyage &&
     s.hp > 0 &&
     c.choices.length < scenes.length &&
     scenes[c.choices.length][1] <= (s.end ? 12 : c.furthest)

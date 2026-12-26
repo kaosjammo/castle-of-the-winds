@@ -1,0 +1,257 @@
+/* Adventure uses the same paper, brass and slate palette as the HUD. */
+#adventure #detail > [data-do='Open:Passage'] {
+  display: block;
+  margin: 10px 0;
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+
+#detail .options > [data-do^='Mode:'] {
+  flex: 1 1 140px;
+  text-align: left;
+}
+
+#detail [data-do^='Mode:'] small {
+  margin-top: 4px;
+  color: #c2b9a7;
+}
+
+.guide-filters,
+.guide-pages,
+.guide-count,
+.guide-commands,
+.guide-title,
+#adventure .guide-list .bagrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.guide-filters,
+.guide-commands,
+#adventure .guide-list .bagrow {
+  flex-wrap: wrap;
+}
+
+.guide-filters {
+  margin-block: 10px;
+  align-items: flex-end;
+}
+
+.guide-filters label,
+.guide-count,
+.guide-note,
+.guide-pages {
+  font: 13px/1.4 var(--font-ui);
+}
+
+.guide-filters label {
+  flex: 1 1 126px;
+  min-width: 0;
+  color: var(--gold);
+}
+
+.guide-filters select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  min-height: 44px;
+  padding-inline: 8px;
+}
+
+.guide-pages {
+  justify-content: space-between;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--edge);
+  font-variant-numeric: tabular-nums;
+  scroll-margin-block-start: 88px;
+}
+
+.guide-pages span {
+  text-align: center;
+}
+
+.guide-pages select {
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: 4px;
+  text-align: center;
+}
+
+.guide-pages button {
+  flex: none;
+}
+
+.guide-pages button,
+.guide-commands button {
+  min-height: 42px;
+  font-size: 14px;
+  padding: 5px 9px;
+  margin: 0;
+}
+
+.guide-title {
+  gap: 12px;
+}
+
+.guide-list strong {
+  font: 600 17px/1.2 var(--font-display);
+  color: var(--gold-bright);
+}
+
+#adventure .guide-list .bagrow {
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.guide-list .bagrow > div:first-child {
+  flex: 1 1 310px;
+}
+
+.guide-list .bagrow[draggable='true'] {
+  cursor: grab;
+}
+
+.guide-list .bagrow small,
+.guide-list .beast-card small {
+  margin-block: 3px;
+  color: #beb6a6;
+}
+
+#detail .guide-list small.gear-trait {
+  color: var(--gold);
+  max-width: 65ch;
+}
+
+.guide-commands {
+  gap: 5px;
+}
+
+.guide-seal,
+.guide-art {
+  display: block;
+  flex: none;
+  width: 42px;
+  aspect-ratio: 1;
+  background: no-repeat;
+  background-size: 400% 400%;
+  filter: drop-shadow(1px 4px 3px #0009);
+}
+
+.guide-seal {
+  text-align: center;
+  font: italic 30px var(--font-display);
+  color: var(--gold);
+}
+
+.gear-art {
+  background-image: url(items.png);
+}
+.beast-art {
+  background-image: url(beasts.png);
+}
+.coast-art {
+  background-image: url(atlas.png);
+}
+
+.guide-count {
+  margin: 14px 0 6px;
+  color: var(--gold-bright);
+}
+
+.guide-count progress {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  accent-color: var(--gold);
+}
+
+.guide-list.bestiary {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 274px), 1fr));
+}
+
+.beast-card {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 10px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-sm);
+  background: var(--bg-abyss);
+  box-shadow:
+    inset 0 0 0 3px var(--bg-panel),
+    inset 0 0 0 4px #5549326b;
+  line-height: 1.33;
+}
+
+.beast-card.guardian,
+.beast-card.hunter {
+  border-color: var(--gold);
+  background: #201912;
+}
+
+.beast-print {
+  text-align: center;
+}
+
+.beast-print .guide-art {
+  width: 100%;
+  margin: auto;
+}
+
+.beast-card.unknown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-color: var(--edge-subtle);
+  color: var(--muted);
+}
+
+.beast-card.unknown span {
+  line-height: 1;
+  font-size: 42px;
+  color: var(--edge);
+}
+
+@media (max-width: 600px) {
+  #adventure {
+    padding-inline: 12px;
+  }
+  #adventure #sections button {
+    min-height: 42px;
+  }
+  .guide-list .guide-commands button {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .guide-list .guide-commands {
+    width: 100%;
+  }
+  .guide-pages button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .guide-pages:has(select) {
+    flex-wrap: wrap;
+  }
+  .guide-pages select {
+    order: -1;
+    width: 100%;
+  }
+  .guide-pages:has(select) button {
+    flex: 1;
+  }
+}
+
+@media (max-height: 550px) and (min-width: 760px) {
+  /* All eight destinations remain reachable in a short landscape window. */
+  #adventure #sections {
+    position: static;
+  }
+}

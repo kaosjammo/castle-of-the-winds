@@ -3373,6 +3373,22 @@ body.using-pad:not(.is-creating) main {
   overflow: hidden;
 }
 
+/* Keep the recovery action in the header even when the log and footer
+   disappear on a small screen. It takes the place of the game title. */
+#storageWarning:not([hidden]) + .brand {
+  display: none;
+}
+#storageWarning {
+  min-width: 0;
+  padding: 4px 8px;
+  min-height: 32px;
+  font: 600 12px/1.15 var(--font-ui);
+  background: #491e1c;
+  border-color: #dc7e64;
+  color: #fff1d2;
+  white-space: normal;
+}
+
 header.topbar {
   padding: 5px 10px;
   margin: 0;
