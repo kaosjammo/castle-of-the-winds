@@ -131,11 +131,15 @@ export function saves(current, replace, pause) {
       $('slots').append(row)
     }
   }
+  $('storageWarning').onclick = () => $('manage').click()
   $('manage').onclick = task(() => {
     pause()
     area.value = ''
-    status.textContent =
-      summary(current().state) + ' · Seed ' + current().state.world
+    const issue = !$('storageWarning').hidden
+    if (issue) $('transfer').open = true
+    status.textContent = issue
+      ? $('save').textContent + ' Download this game or keep its restore code.'
+      : summary(current().state) + ' · Seed ' + current().state.world
     dlg.showModal()
     list()
   })

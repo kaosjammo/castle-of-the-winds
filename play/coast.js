@@ -294,7 +294,7 @@ export function living(get, render, pause, current, music) {
         : b.quest === 1
           ? b.clue
             ? button('deliver:' + i, 'Hand over the find')
-            : s.end
+            : s.end || t.paused
               ? ''
               : button(
                   'track:' + i,

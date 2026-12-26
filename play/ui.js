@@ -139,7 +139,9 @@ function hint() {
     s.ward ? 'Ward ' + s.ward : '',
     s.effects.hide ? 'Hidden ' + s.effects.hide : '',
     s.effects.summon ? 'Summon ' + s.effects.summon : '',
-    (s.coast?.tracking != null ? task(s, s.coast.tracking)?.goal : null) ||
+    (!s.voyage && s.coast?.tracking != null
+      ? task(s, s.coast.tracking)?.goal
+      : null) ||
       (nearby
         ? ''
         : 'Walk into enemies to attack. Step onto loot to collect it.'),
@@ -344,14 +346,35 @@ const creator = creation(
 )
 
 function persist() {
+  // Never replace the old retry point until its replacement game is durable.
+  // A failed active write leaves the previous pair together for reload.
+  let saved = false
   try {
     localStorage.setItem(key, JSON.stringify(s))
-    $('save').textContent = sessionCheckpoint
+    saved = true
+    if (sessionCheckpoint !== undefined) {
+      localStorage.setItem(key + '-checkpoint', sessionCheckpoint)
+      sessionCheckpoint = undefined
+    }
+  } catch {
+    if (saved) {
+      // The new game fits but its checkpoint does not. Discard the stale
+      // point, keep the fresh one for exports and try again on the next save.
+      try {
+        localStorage.removeItem(key + '-checkpoint')
+      } catch {}
+    }
+  }
+  const warning = $('storageWarning')
+  warning.hidden = saved && sessionCheckpoint === undefined
+  warning.textContent = !saved
+    ? 'Unsaved · Back up'
+    : 'Retry point unsaved · Back up'
+  $('save').textContent = !saved
+    ? 'Game unsaved. Export a backup before closing.'
+    : sessionCheckpoint !== undefined
       ? 'Game saved. Retry point only available this session.'
       : 'Saved on this device'
-  } catch {
-    $('save').textContent = 'Saving unavailable'
-  }
   androidProgress(s)
   window.beaconDesktop?.progress({
     kills: s.kills,
@@ -1169,8 +1192,7 @@ const snapshot = saves(
   current,
   (data) => {
     clearTimeout(timer)
-    localStorage.setItem(key + '-checkpoint', JSON.stringify(data.checkpoint))
-    sessionCheckpoint = undefined
+    checkpoint(data.checkpoint)
     s = init(data.state)
     s.created = true
     see(s)
@@ -1192,19 +1214,8 @@ const openUndertow = undertow(
 )
 let tab = 'Inn'
 function checkpoint(point = s) {
-  // Retain a fresh copy for Retry and backups if only the active game fits.
+  // Stage the retry point before render persists the active game.
   sessionCheckpoint = JSON.stringify(point)
-  try {
-    localStorage.setItem(key + '-checkpoint', sessionCheckpoint)
-    sessionCheckpoint = undefined
-  } catch {
-    try {
-      localStorage.removeItem(key + '-checkpoint')
-    } catch {}
-    s.log.unshift(
-      'Retry point only available this session. Export a backup from Saves.',
-    )
-  }
 }
 async function newGame(action = '', draft = '') {
   const last = s

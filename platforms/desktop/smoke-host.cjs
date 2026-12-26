@@ -70,34 +70,42 @@ app.whenReady().then(async () => {
   await wait('document.querySelector("#undertowTabs [data-do=Discipline][aria-pressed=true]")')
   await click('#undertowOptions [data-do="Path:Learn:Stormcaller"]')
   await click('#undertowTabs [data-do="Passage"]')
-  // Fail just the checkpoint write. The pre-voyage snapshot and active save
-  // can still fit, so the old coast checkpoint must never be used for Retry.
-  if (!mock) await run(`{
+  const sail = async () => {
+    await click('#undertowOptions [data-do="Voyage:campaign"]')
+    await wait('document.querySelector(".pad-prompt[open]")')
+    await click('.pad-prompt[open] button:last-of-type')
+    await wait('document.querySelector("#location").textContent.includes("Pilgrim Sound")')
+  }
+  const failWrites = key => run(`{
     const set = Storage.prototype.setItem
     Storage.prototype.setItem = function (key, value) {
-      if (key === 'last-beacon-v4-checkpoint') {
-        Storage.prototype.setItem = set
-        throw new DOMException('Full', 'QuotaExceededError')
-      }
+      if (key === ${JSON.stringify(key)}) throw new DOMException('Full', 'QuotaExceededError')
       return set.call(this, key, value)
     }
     void 0
   }`)
-  await click('#undertowOptions [data-do="Voyage:campaign"]')
-  await wait('document.querySelector(".pad-prompt[open]")')
-  await click('.pad-prompt[open] button:last-of-type')
-  await wait('document.querySelector("#location").textContent.includes("Pilgrim Sound")')
-  await click('#actions [data-undertow]')
-  await click('#undertowTabs [data-do="People"]')
-  await click('#undertowOptions button[data-do^="Settlers:read:"]')
-  await click('#undertowOptions button[data-do^="Settlers:take:"]')
-  await click('#undertowTabs [data-do="Discipline"]')
-  await click('#undertowOptions [data-do="Path:Flood"]')
-  await wait('document.querySelector("#turn").textContent === "Turn 1"')
-  if (!mock) {
-    assert.match(await run('document.querySelector("#save").textContent'), /only available this session/)
-    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), null)
-    await click('#manage')
+  const reload = async () => {
+    const ready = once(wc, 'did-finish-load')
+    wc.reload()
+    await ready
+  }
+  const checkWarning = async name => {
+    for (const [w, h] of [[390, 844], [844, 390]]) {
+      win.setMinimumSize(320, 360)
+      win.setContentSize(w, h)
+      await wait(w < h ? 'innerWidth < 500 && innerHeight > innerWidth' :
+        'innerWidth <= 940 && innerHeight <= 500 && innerWidth > innerHeight')
+      assert.ok(await run(`(() => {
+        const button = document.querySelector('#storageWarning')
+        const r = button.getBoundingClientRect()
+        return r.width > 0 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 &&
+          r.bottom <= innerHeight && document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) === button
+      })()`))
+      await capture(name + '-' + w)
+    }
+    await click('#storageWarning')
+    await wait('document.querySelector("#saves[open] #transfer[open] #copyCode")')
+    win.setContentSize(1280, 800)
     await click('#copyCode')
     await wait('document.querySelector("#restoreCode").value.startsWith("LB1-")')
     const data = await run(`(async () => {
@@ -110,6 +118,42 @@ app.whenReady().then(async () => {
     assert.equal(data.checkpoint.turn, 0)
     assert.equal(data.state.turn, 1)
     await run('document.querySelector("#saves").close()')
+  }
+  if (!mock) {
+    // The replacement game fails even though a new checkpoint would fit.
+    // Keep both old values intact until the active write succeeds.
+    const old = await run('localStorage.getItem("last-beacon-v4")')
+    const point = await run('localStorage.getItem("last-beacon-v4-checkpoint")')
+    assert.ok(point)
+    await failWrites('last-beacon-v4')
+    await sail()
+    await click('[data-action="Wait"]')
+    await wait('document.querySelector("#turn").textContent === "Turn 1"')
+    assert.equal(await run('localStorage.getItem("last-beacon-v4")'), old)
+    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), point)
+    await checkWarning('unsaved')
+    await reload()
+    await wait('!document.querySelector("#hub").hidden && document.querySelector("#hub [data-action=Depart]")')
+    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), point)
+    assert.equal(await run('JSON.parse(localStorage.getItem("last-beacon-v4")).voyage'), undefined)
+    console.log('PASS: active save failure keeps the original pair through reload and offers mobile backup')
+    await click('#openUndertow')
+    await wait('document.querySelector("#undertow[open] #undertowOptions button")')
+    await click('#undertowTabs [data-do="Passage"]')
+    await failWrites('last-beacon-v4-checkpoint')
+  }
+  await sail()
+  await click('#actions [data-undertow]')
+  await click('#undertowTabs [data-do="People"]')
+  await click('#undertowOptions button[data-do^="Settlers:read:"]')
+  await click('#undertowOptions button[data-do^="Settlers:take:"]')
+  await click('#undertowTabs [data-do="Discipline"]')
+  await click('#undertowOptions [data-do="Path:Flood"]')
+  await wait('document.querySelector("#turn").textContent === "Turn 1"')
+  if (!mock) {
+    assert.match(await run('document.querySelector("#save").textContent'), /only available this session/)
+    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), null)
+    await checkWarning('retry-unsaved')
     console.log('PASS: storage failure warns, drops the old coast checkpoint and exports a fresh voyage retry point')
   }
   await capture('pilgrim-sound')
@@ -135,6 +179,13 @@ app.whenReady().then(async () => {
     win.setContentSize(844, 390)
     await capture('landscape')
     win.setContentSize(1280, 800)
+  }
+  if (!mock) {
+    await reload()
+    await wait('document.querySelector("#location").textContent.includes("Pilgrim Sound")')
+    assert.equal(await run('JSON.parse(localStorage.getItem("last-beacon-v4")).turn'), 1)
+    assert.equal(await run('localStorage.getItem("last-beacon-v4-checkpoint")'), null)
+    console.log('PASS: checkpoint failure preserves active voyage through reload')
   }
   await click('#manage')
   await wait('document.querySelector("#slots").textContent.includes("Before the voyage")')

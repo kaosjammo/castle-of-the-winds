@@ -310,3 +310,38 @@ test('coastal ghosts and their heirlooms stay off repeated voyage depths', () =>
     cross(s)
   }
 })
+
+test('coastal clues stay on the coast when voyages reuse supply depths', async () => {
+  const { bond, coast } = await import('./play/story.mjs')
+  const { task, follow, marker, searchTrail } =
+    await import('./play/errands.mjs')
+  for (const kind of ['campaign', 'abyss']) {
+    const s = fresh(42)
+    coast(s)
+    bond(s, 0).friend = 8
+    assert.ok(follow(s, 0, 'inspect', task(s, 0).place))
+    assert.ok(follow(s, 0, 'track'))
+    const beach = marker(s)
+    assert.ok(beach > 0)
+    const before = await code(bundle(s))
+    act(s, 'Voyage:' + kind)
+    for (let i = 1; i <= 3; i++) {
+      if (i !== 2) assert.equal(s.depth, 0)
+      assert.equal(marker(s), -1)
+      assert.match(task(s, 0).goal, /Before the voyage/)
+      const copy = structuredClone(s)
+      copy.pos = copy.map.lastIndexOf('C')
+      assert.equal(searchTrail(copy), '')
+      act(copy, 'Search')
+      assert.ok(!copy.coast.bonds[0].clue)
+      copy.town = true
+      assert.equal(follow(copy, 0, 'track'), '')
+      cross(s)
+    }
+    const restored = (await decode(before)).state
+    assert.equal(marker(restored), beach)
+    restored.town = false
+    restored.pos = beach
+    assert.match(searchTrail(restored), /lead sinker/)
+  }
+})
